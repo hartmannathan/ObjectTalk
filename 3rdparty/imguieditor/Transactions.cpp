@@ -20,6 +20,7 @@ void TextEditor::Transactions::reset() {
 	clear();
 	undoIndex = 0;
 	version = 0;
+	aggregating = false;
 }
 
 
@@ -116,4 +117,53 @@ void TextEditor::Transactions::redo(const Config& config, Document& document, Cu
 
 		callback(changes);
 	}
+}
+
+
+//
+//	TextEditor::Transactions::startAggregation
+//
+
+void TextEditor::Transactions::startAggregation(const Cursors& cursors) {
+	if (!aggregating) {
+		aggregationIndex = undoIndex;
+		aggregationBefore = cursors;
+		aggregating = true;
+	}
+}
+
+
+//
+//	TextEditor::Transactions::endAggregation
+//
+
+void TextEditor::Transactions::endAggregation() {
+	if (aggregating) {
+		if (undoIndex > aggregationIndex) {
+			Transaction transaction;
+			transaction.setBeforeState(aggregationBefore);
+			transaction.setAfterState(at(undoIndex - 1)->getAfterState());
+
+			for (size_t i = aggregationIndex; i < undoIndex; i++) {
+				for (auto& action : *at(i)) {
+					transaction.push_back(action);
+				}
+			}
+
+			*at(aggregationIndex) = transaction;
+			undoIndex = aggregationIndex + 1;
+			resize(undoIndex);
+		}
+
+		aggregating = false;
+	}
+}
+
+
+//
+//	TextEditor::Transactions::cancelAggregation
+//
+
+void TextEditor::Transactions::cancelAggregation() {
+	aggregating = false;
 }

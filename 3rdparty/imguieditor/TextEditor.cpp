@@ -67,6 +67,11 @@ bool TextEditor::render(const char* title, const ImVec2& size, ImGuiChildFlags c
 		firstFrame = false;
 	}
 
+	// cancel any previously unfinish transaction aggregations
+	if (transactions.isAggregating()) {
+		transactions.cancelAggregation();
+	}
+
 	// start a new child window
 	ImGui::SetNextWindowContentSize(totalSize);
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
@@ -250,6 +255,11 @@ bool TextEditor::render(const char* title, const ImVec2& size, ImGuiChildFlags c
 			delayedChangeCallback();
 			delayedChangeDetected = false;
 		}
+	}
+
+	// cancel any previously unfinish transaction aggregations
+	if (transactions.isAggregating()) {
+		transactions.cancelAggregation();
 	}
 
 	return documentChanged;
