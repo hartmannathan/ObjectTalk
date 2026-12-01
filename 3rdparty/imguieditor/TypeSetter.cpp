@@ -422,6 +422,23 @@ void TextEditor::TypeSetter::screenPos2DocPos(const Document& document, ImVec2 s
 
 
 //
+//	TextEditor::TypeSetter::normalizeRow
+//
+
+size_t TextEditor::TypeSetter::normalizeRow(size_t row) const {
+	if (totalRows == 0) {
+		return 0;
+
+	} else if (row >= totalRows) {
+		return totalRows - 1;
+
+	} else {
+		return row;
+	}
+}
+
+
+//
 //	TextEditor::TypeSetter::normalizePos
 //
 
