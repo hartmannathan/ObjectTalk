@@ -25,6 +25,23 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtAudioNoise
 //
 
@@ -47,22 +64,21 @@ public:
 		m->declare("filename", "OtAudioNoise.dsp");
 		m->declare("filters.lib/fir:author", "Julius O. Smith III");
 		m->declare("filters.lib/fir:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/fir:license", "MIT-style STK-4.3 license");
+		m->declare("filters.lib/fir:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/iir:author", "Julius O. Smith III");
 		m->declare("filters.lib/iir:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/iir:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/lowpass0_highpass1", "MIT-style STK-4.3 license");
+		m->declare("filters.lib/iir:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/name", "Faust Filters Library");
-		m->declare("filters.lib/version", "1.7.1");
+		m->declare("filters.lib/version", "1.13.7");
 		m->declare("license", "MIT");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "Noise");
 		m->declare("noises.lib/name", "Faust Noise Generator Library");
-		m->declare("noises.lib/version", "1.5.0");
+		m->declare("noises.lib/version", "1.9.3");
 	}
 
 	inline int getNumInputs() {
@@ -72,7 +88,7 @@ public:
 		return 1;
 	}
 
-	static void classInit([[maybe_unused]] int sample_rate) {
+	static void classInit(int) {
 	}
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
@@ -85,10 +101,10 @@ public:
 	}
 
 	inline void instanceClear() {
-		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
+		for (int l0 = 0; l0 < 2; l0 = faust_wrap_add(l0, 1)) {
 			iRec0[l0] = 0;
 		}
-		for (int l1 = 0; l1 < 4; l1 = l1 + 1) {
+		for (int l1 = 0; l1 < 4; l1 = faust_wrap_add(l1, 1)) {
 			fRec1[l1] = 0.0;
 		}
 	}
@@ -112,14 +128,14 @@ public:
 		float* output0 = outputs[0];
 		double fSlow0 = 4.656612875245797e-10 * static_cast<double>(fHslider0);
 		double fSlow1 = 4.0 * static_cast<double>(fHslider1);
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
-			iRec0[0] = 1103515245 * iRec0[1] + 12345;
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
+			iRec0[0] = faust_wrap_add(12345, faust_wrap_mul(1103515245, iRec0[1]));
 			double fTemp0 = static_cast<double>(iRec0[0]);
 			fRec1[0] = 0.5221894 * fRec1[3] + 4.656612875245797e-10 * fTemp0 + 2.494956002 * fRec1[1] - 2.017265875 * fRec1[2];
 			output0[i0] = static_cast<float>(fSlow0 * fTemp0 + fSlow1 * (0.049922035 * fRec1[0] + 0.050612699 * fRec1[2] - (0.095993537 * fRec1[1] + 0.004408786 * fRec1[3])));
 			iRec0[1] = iRec0[0];
-			for (int j0 = 3; j0 > 0; j0 = j0 - 1) {
-				fRec1[j0] = fRec1[j0 - 1];
+			for (int j0 = 3; j0 > 0; j0 = faust_wrap_sub(j0, 1)) {
+				fRec1[j0] = fRec1[faust_wrap_sub(j0, 1)];
 			}
 		}
 	}

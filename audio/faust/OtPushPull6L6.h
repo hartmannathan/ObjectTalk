@@ -27,6 +27,23 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtPushPull6L6
 //
 
@@ -37,29 +54,30 @@ protected:
 	double fConst0;
 	double fConst1;
 	double fConst2;
+	float fHslider1;
 	double fConst3;
+	double fRec0[3];
 	double fConst4;
 	double fConst5;
 	double fConst6;
-	float fHslider1;
+	double fRec1[3];
 	double fConst7;
-	float fHslider2;
 	double fConst8;
-	double fRec3[2];
 	double fConst9;
 	double fConst10;
 	double fConst11;
-	double fRec5[3];
 	double fConst12;
-	double fRec4[3];
 	double fConst13;
 	double fConst14;
 	double fConst15;
+	float fHslider2;
+	double fVec0[2];
 	double fConst16;
+	double fRec4[2];
+	double fRec2[6];
 	double fConst17;
 	double fConst18;
 	double fConst19;
-	double fRec2[6];
 	double fConst20;
 	double fConst21;
 	double fConst22;
@@ -67,9 +85,8 @@ protected:
 	double fConst24;
 	double fConst25;
 	double fConst26;
-	double fVec0[2];
-	double fRec1[2];
-	double fRec0[2];
+	double fVec1[2];
+	double fRec3[2];
 
 public:
 	OtPushPull6L6() {
@@ -81,40 +98,39 @@ public:
 		m->declare("filename", "OtPushPull6L6.dsp");
 		m->declare("filters.lib/dcblocker:author", "Julius O. Smith III");
 		m->declare("filters.lib/dcblocker:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/dcblocker:license", "MIT-style STK-4.3 license");
+		m->declare("filters.lib/dcblocker:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/fir:author", "Julius O. Smith III");
 		m->declare("filters.lib/fir:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/fir:license", "MIT-style STK-4.3 license");
+		m->declare("filters.lib/fir:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/iir:author", "Julius O. Smith III");
 		m->declare("filters.lib/iir:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/iir:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/lowpass0_highpass1", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
+		m->declare("filters.lib/iir:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/name", "Faust Filters Library");
 		m->declare("filters.lib/pole:author", "Julius O. Smith III");
 		m->declare("filters.lib/pole:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/pole:license", "MIT-style STK-4.3 license");
+		m->declare("filters.lib/pole:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/tf2:author", "Julius O. Smith III");
 		m->declare("filters.lib/tf2:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/tf2:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/version", "1.7.1");
+		m->declare("filters.lib/tf2:license", "LicenseRef-STK-4.3");
+		m->declare("filters.lib/version", "1.13.7");
 		m->declare("filters.lib/zero:author", "Julius O. Smith III");
 		m->declare("filters.lib/zero:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/zero:license", "MIT-style STK-4.3 license");
+		m->declare("filters.lib/zero:license", "LicenseRef-STK-4.3");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "OtPushPull6L6");
 		m->declare("platform.lib/name", "Generic Platform Library");
-		m->declare("platform.lib/version", "1.3.0");
+		m->declare("platform.lib/version", "1.3.2");
 		m->declare("signals.lib/name", "Faust Routing Library");
-		m->declare("signals.lib/version", "1.6.0");
+		m->declare("signals.lib/version", "1.8.3");
 		m->declare("webaudio.lib/author", "GRAME");
 		m->declare("webaudio.lib/copyright", "GRAME");
-		m->declare("webaudio.lib/license", "LGPL with exception");
+		m->declare("webaudio.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("webaudio.lib/name", "Faust WebAudio Filters Library");
-		m->declare("webaudio.lib/version", "1.1.0");
+		m->declare("webaudio.lib/version", "1.1.3");
 	}
 
 	inline int getNumInputs() {
@@ -124,38 +140,38 @@ public:
 		return 1;
 	}
 
-	static void classInit([[maybe_unused]] int sample_rate) {
+	static void classInit(int) {
 	}
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		fConst0 = std::min<double>(1.92e+05, std::max<double>(1.0, static_cast<double>(fSampleRate)));
-		fConst1 = 5.00590822563103e-27 * fConst0;
-		fConst2 = 1.0 / (fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst1 + 1.85439561729349e-19) + 1.29213045864058e-16) + 1.91675735640238e-14) + 9.77706930886932e-13) + 1.59787065310447e-11);
-		fConst3 = 2.20682184684432e-26 * fConst0;
-		fConst4 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst3 + 8.17344554235261e-19) + 1.15906710571025e-16) + 4.2235930719266e-15) + 7.76975700660911e-14) + 1.26979539981828e-12;
-		fConst5 = 3.141592653589793 * std::max<double>(0.01, std::min<double>(8e+03 / fConst0, 0.99));
-		fConst6 = 0.5 * std::sin(fConst5);
-		fConst7 = 44.1 / fConst0;
-		fConst8 = 1.0 - fConst7;
-		fConst9 = 3.141592653589793 * std::max<double>(0.01, std::min<double>(4e+03 / fConst0, 0.99));
-		fConst10 = 0.5 * std::sin(fConst9);
-		fConst11 = 2.0 * std::cos(fConst9);
-		fConst12 = 2.0 * std::cos(fConst5);
-		fConst13 = 2.50295411281552e-26 * fConst0;
-		fConst14 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (-5.56318685188047e-19 - fConst13) + -1.29213045864058e-16) + 1.91675735640238e-14) + 2.9331207926608e-12) + 7.98935326552235e-11;
-		fConst15 = 5.00590822563103e-26 * fConst0;
-		fConst16 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst15 + 3.70879123458698e-19) + -2.58426091728115e-16) + -3.83351471280476e-14) + 1.95541386177386e-12) + 1.59787065310447e-10;
-		fConst17 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (3.70879123458698e-19 - fConst15) + 2.58426091728115e-16) + -3.83351471280476e-14) + -1.95541386177386e-12) + 1.59787065310447e-10;
-		fConst18 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst13 + -5.56318685188047e-19) + 1.29213045864058e-16) + 1.91675735640238e-14) + -2.9331207926608e-12) + 7.98935326552235e-11;
-		fConst19 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (1.85439561729349e-19 - fConst1) + -1.29213045864058e-16) + 1.91675735640238e-14) + -9.77706930886932e-13) + 1.59787065310447e-11;
+		fConst0 = std::min<double>(1.92e+05, std::max<double>(5e+01, static_cast<double>(fSampleRate)));
+		fConst1 = 3.141592653589793 * std::max<double>(0.01, std::min<double>(4e+03 / fConst0, 0.99));
+		fConst2 = 0.5 * std::sin(fConst1);
+		fConst3 = 2.0 * std::cos(fConst1);
+		fConst4 = 3.141592653589793 * std::max<double>(0.01, std::min<double>(8e+03 / fConst0, 0.99));
+		fConst5 = 0.5 * std::sin(fConst4);
+		fConst6 = 2.0 * std::cos(fConst4);
+		fConst7 = 5.00590822563103e-27 * fConst0;
+		fConst8 = 1.0 / (fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst7 + 1.85439561729349e-19) + 1.29213045864058e-16) + 1.91675735640238e-14) + 9.77706930886932e-13) + 1.59787065310447e-11);
+		fConst9 = 2.50295411281552e-26 * fConst0;
+		fConst10 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (-5.56318685188047e-19 - fConst9) + -1.29213045864058e-16) + 1.91675735640238e-14) + 2.9331207926608e-12) + 7.98935326552235e-11;
+		fConst11 = 5.00590822563103e-26 * fConst0;
+		fConst12 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst11 + 3.70879123458698e-19) + -2.58426091728115e-16) + -3.83351471280476e-14) + 1.95541386177386e-12) + 1.59787065310447e-10;
+		fConst13 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (3.70879123458698e-19 - fConst11) + 2.58426091728115e-16) + -3.83351471280476e-14) + -1.95541386177386e-12) + 1.59787065310447e-10;
+		fConst14 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst9 + -5.56318685188047e-19) + 1.29213045864058e-16) + 1.91675735640238e-14) + -2.9331207926608e-12) + 7.98935326552235e-11;
+		fConst15 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (1.85439561729349e-19 - fConst7) + -1.29213045864058e-16) + 1.91675735640238e-14) + -9.77706930886932e-13) + 1.59787065310447e-11;
+		fConst16 = 1.0 - 44.1 / fConst0;
+		fConst17 = std::pow(0.995, 4.41e+04 / fConst0);
+		fConst18 = 2.20682184684432e-26 * fConst0;
+		fConst19 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst18 + 8.17344554235261e-19) + 1.15906710571025e-16) + 4.2235930719266e-15) + 7.76975700660911e-14) + 1.26979539981828e-12;
 		fConst20 = 1.10341092342216e-25 * fConst0;
 		fConst21 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (-2.45203366270578e-18 - fConst20) + -1.15906710571025e-16) + 4.2235930719266e-15) + 2.33092710198273e-13) + 6.34897699909141e-12;
 		fConst22 = 2.20682184684432e-25 * fConst0;
 		fConst23 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst22 + 1.63468910847052e-18) + -2.31813421142051e-16) + -8.44718614385319e-15) + 1.55395140132182e-13) + 1.26979539981828e-11;
 		fConst24 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (1.63468910847052e-18 - fConst22) + 2.31813421142051e-16) + -8.44718614385319e-15) + -1.55395140132182e-13) + 1.26979539981828e-11;
 		fConst25 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (fConst20 + -2.45203366270578e-18) + 1.15906710571025e-16) + 4.2235930719266e-15) + -2.33092710198273e-13) + 6.34897699909141e-12;
-		fConst26 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (8.17344554235261e-19 - fConst3) + -1.15906710571025e-16) + 4.2235930719266e-15) + -7.76975700660911e-14) + 1.26979539981828e-12;
+		fConst26 = fConst0 * (fConst0 * (fConst0 * (fConst0 * (8.17344554235261e-19 - fConst18) + -1.15906710571025e-16) + 4.2235930719266e-15) + -7.76975700660911e-14) + 1.26979539981828e-12;
 	}
 
 	inline void instanceResetUserInterface() {
@@ -165,26 +181,26 @@ public:
 	}
 
 	inline void instanceClear() {
-		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
-			fRec3[l0] = 0.0;
+		for (int l0 = 0; l0 < 3; l0 = faust_wrap_add(l0, 1)) {
+			fRec0[l0] = 0.0;
 		}
-		for (int l1 = 0; l1 < 3; l1 = l1 + 1) {
-			fRec5[l1] = 0.0;
+		for (int l1 = 0; l1 < 3; l1 = faust_wrap_add(l1, 1)) {
+			fRec1[l1] = 0.0;
 		}
-		for (int l2 = 0; l2 < 3; l2 = l2 + 1) {
-			fRec4[l2] = 0.0;
+		for (int l2 = 0; l2 < 2; l2 = faust_wrap_add(l2, 1)) {
+			fVec0[l2] = 0.0;
 		}
-		for (int l3 = 0; l3 < 6; l3 = l3 + 1) {
-			fRec2[l3] = 0.0;
+		for (int l3 = 0; l3 < 2; l3 = faust_wrap_add(l3, 1)) {
+			fRec4[l3] = 0.0;
 		}
-		for (int l4 = 0; l4 < 2; l4 = l4 + 1) {
-			fVec0[l4] = 0.0;
+		for (int l4 = 0; l4 < 6; l4 = faust_wrap_add(l4, 1)) {
+			fRec2[l4] = 0.0;
 		}
-		for (int l5 = 0; l5 < 2; l5 = l5 + 1) {
-			fRec1[l5] = 0.0;
+		for (int l5 = 0; l5 < 2; l5 = faust_wrap_add(l5, 1)) {
+			fVec1[l5] = 0.0;
 		}
-		for (int l6 = 0; l6 < 2; l6 = l6 + 1) {
-			fRec0[l6] = 0.0;
+		for (int l6 = 0; l6 < 2; l6 = faust_wrap_add(l6, 1)) {
+			fRec3[l6] = 0.0;
 		}
 	}
 
@@ -208,42 +224,42 @@ public:
 		float* output0 = outputs[0];
 		double fSlow0 = static_cast<double>(fHslider0);
 		double fSlow1 = std::pow(1e+01, 0.025 * static_cast<double>(fHslider1));
-		double fSlow2 = fConst6 / fSlow1;
+		double fSlow2 = fConst2 / fSlow1;
 		double fSlow3 = 1.0 / (fSlow2 + 1.0);
-		double fSlow4 = fConst7 * static_cast<double>(fHslider2);
-		double fSlow5 = fConst6 * fSlow1;
+		double fSlow4 = 1.0 - fSlow2;
+		double fSlow5 = fConst2 * fSlow1;
 		double fSlow6 = fSlow5 + 1.0;
-		double fSlow7 = fConst10 / fSlow1;
-		double fSlow8 = 1.0 / (fSlow7 + 1.0);
-		double fSlow9 = fConst10 * fSlow1;
-		double fSlow10 = fSlow9 + 1.0;
-		double fSlow11 = 1.0 - fSlow7;
-		double fSlow12 = 1.0 - fSlow9;
-		double fSlow13 = 1.0 - fSlow2;
-		double fSlow14 = 1.0 - fSlow5;
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
-			fRec3[0] = fSlow4 + fConst8 * fRec3[1];
-			double fTemp0 = fConst11 * fRec5[1];
-			fRec5[0] = fRec0[1] - fSlow8 * (fSlow11 * fRec5[2] - fTemp0);
-			double fTemp1 = fConst12 * fRec4[1];
-			fRec4[0] = fSlow8 * (fSlow10 * fRec5[0] - fTemp0 + fSlow12 * fRec5[2]) - fSlow3 * (fSlow13 * fRec4[2] - fTemp1);
-			fRec2[0] = static_cast<double>(input0[i0]) + fSlow3 * fRec3[0] * (fSlow6 * fRec4[0] - fTemp1 + fSlow14 * fRec4[2]) - fConst2 * (fConst14 * fRec2[1] + fConst16 * fRec2[2] + fConst17 * fRec2[3] + fConst18 * fRec2[4] + fConst19 * fRec2[5]);
-			double fTemp2 = OtTubePowerAmp(TUBE_TABLE_PUSH_PULL_6L6_NEG, TUBE_TABLE_PUSH_PULL_6L6_POS, fConst2 * (fConst4 * fRec2[0] + fConst21 * fRec2[1] + fConst23 * fRec2[2] + fConst24 * fRec2[3] + fConst25 * fRec2[4] + fConst26 * fRec2[5]));
-			fVec0[0] = fTemp2;
-			fRec1[0] = 0.995 * fRec1[1] + fTemp2 - fVec0[1];
-			fRec0[0] = fRec1[0];
-			output0[i0] = static_cast<float>(fSlow0 * fRec0[0]);
-			fRec3[1] = fRec3[0];
-			fRec5[2] = fRec5[1];
-			fRec5[1] = fRec5[0];
-			fRec4[2] = fRec4[1];
-			fRec4[1] = fRec4[0];
-			for (int j0 = 5; j0 > 0; j0 = j0 - 1) {
-				fRec2[j0] = fRec2[j0 - 1];
-			}
-			fVec0[1] = fVec0[0];
-			fRec1[1] = fRec1[0];
+		double fSlow7 = 1.0 - fSlow5;
+		double fSlow8 = fConst5 / fSlow1;
+		double fSlow9 = 1.0 / (fSlow8 + 1.0);
+		double fSlow10 = 1.0 - fSlow8;
+		double fSlow11 = fConst5 * fSlow1;
+		double fSlow12 = fSlow11 + 1.0;
+		double fSlow13 = 1.0 - fSlow11;
+		double fSlow14 = static_cast<double>(fHslider2);
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
+			double fTemp0 = fConst3 * fRec0[1];
+			fRec0[0] = fRec3[1] - fSlow3 * (fSlow4 * fRec0[2] - fTemp0);
+			double fTemp1 = fConst6 * fRec1[1];
+			fRec1[0] = fSlow3 * (fSlow6 * fRec0[0] - fTemp0 + fSlow7 * fRec0[2]) - fSlow9 * (fSlow10 * fRec1[2] - fTemp1);
+			fVec0[0] = fSlow14;
+			fRec4[0] = fConst16 * (std::min<double>(1.7976931348623157e+308, fVec0[1] - fSlow14) + fRec4[1]);
+			fRec2[0] = static_cast<double>(input0[i0]) - fConst8 * (fConst10 * fRec2[1] + fConst12 * fRec2[2] + fConst13 * fRec2[3] + fConst14 * fRec2[4] + fConst15 * fRec2[5]) + fSlow9 * (fSlow12 * fRec1[0] - fTemp1 + fSlow13 * fRec1[2]) * (fSlow14 + fRec4[0]);
+			double fTemp2 = OtTubePowerAmp(TUBE_TABLE_PUSH_PULL_6L6_NEG, TUBE_TABLE_PUSH_PULL_6L6_POS, fConst8 * (fConst19 * fRec2[0] + fConst21 * fRec2[1] + fConst23 * fRec2[2] + fConst24 * fRec2[3] + fConst25 * fRec2[4] + fConst26 * fRec2[5]));
+			fVec1[0] = fTemp2;
+			fRec3[0] = fConst17 * fRec3[1] + fTemp2 - fVec1[1];
+			output0[i0] = static_cast<float>(fSlow0 * fRec3[0]);
+			fRec0[2] = fRec0[1];
 			fRec0[1] = fRec0[0];
+			fRec1[2] = fRec1[1];
+			fRec1[1] = fRec1[0];
+			fVec0[1] = fVec0[0];
+			fRec4[1] = fRec4[0];
+			for (int j0 = 5; j0 > 0; j0 = faust_wrap_sub(j0, 1)) {
+				fRec2[j0] = fRec2[faust_wrap_sub(j0, 1)];
+			}
+			fVec1[1] = fVec1[0];
+			fRec3[1] = fRec3[0];
 		}
 	}
 

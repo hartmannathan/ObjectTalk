@@ -26,22 +26,41 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtFlanger
 //
 
 class OtFlanger : public OtFaust {
 protected:
+	float fVslider0;
+	double fVec0[2];
 	int fSampleRate;
 	double fConst0;
-	float fVslider0;
-	double fConst1;
 	double fRec1[2];
 	int IOTA0;
-	double fVec0[1024];
+	double fVec1[1024];
 	float fVslider1;
+	double fVec2[2];
 	double fRec2[2];
 	double fRec0[2];
 	float fVslider2;
+	double fVec3[2];
 	double fRec3[2];
 
 public:
@@ -53,21 +72,21 @@ public:
 		m->declare("category", "Modulation");
 		m->declare("compile_options", "-lang cpp -fpga-mem-th 4 -ct 1 -cn OtFlanger -scn OtFaust -es 1 -mcd 16 -mdd 1024 -mdy 33 -double -ftz 0");
 		m->declare("delays.lib/name", "Faust Delay Library");
-		m->declare("delays.lib/version", "1.2.0");
+		m->declare("delays.lib/version", "1.3.4");
 		m->declare("filename", "OtFlanger.dsp");
 		m->declare("license", "MIT");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "Flanger");
 		m->declare("phaflangers.lib/name", "Faust Phaser and Flanger Library");
-		m->declare("phaflangers.lib/version", "1.1.0");
+		m->declare("phaflangers.lib/version", "1.1.4");
 		m->declare("platform.lib/name", "Generic Platform Library");
-		m->declare("platform.lib/version", "1.3.0");
+		m->declare("platform.lib/version", "1.3.2");
 		m->declare("signals.lib/name", "Faust Routing Library");
-		m->declare("signals.lib/version", "1.6.0");
+		m->declare("signals.lib/version", "1.8.3");
 	}
 
 	inline int getNumInputs() {
@@ -77,13 +96,12 @@ public:
 		return 1;
 	}
 
-	static void classInit([[maybe_unused]] int sample_rate) {
+	static void classInit(int) {
 	}
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		fConst0 = 44.1 / std::min<double>(1.92e+05, std::max<double>(1.0, static_cast<double>(fSampleRate)));
-		fConst1 = 1.0 - fConst0;
+		fConst0 = 1.0 - 44.1 / std::min<double>(1.92e+05, std::max<double>(5e+01, static_cast<double>(fSampleRate)));
 	}
 
 	inline void instanceResetUserInterface() {
@@ -93,21 +111,30 @@ public:
 	}
 
 	inline void instanceClear() {
-		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
-			fRec1[l0] = 0.0;
+		for (int l0 = 0; l0 < 2; l0 = faust_wrap_add(l0, 1)) {
+			fVec0[l0] = 0.0;
+		}
+		for (int l1 = 0; l1 < 2; l1 = faust_wrap_add(l1, 1)) {
+			fRec1[l1] = 0.0;
 		}
 		IOTA0 = 0;
-		for (int l1 = 0; l1 < 1024; l1 = l1 + 1) {
-			fVec0[l1] = 0.0;
+		for (int l2 = 0; l2 < 1024; l2 = faust_wrap_add(l2, 1)) {
+			fVec1[l2] = 0.0;
 		}
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
-			fRec2[l2] = 0.0;
+		for (int l3 = 0; l3 < 2; l3 = faust_wrap_add(l3, 1)) {
+			fVec2[l3] = 0.0;
 		}
-		for (int l3 = 0; l3 < 2; l3 = l3 + 1) {
-			fRec0[l3] = 0.0;
+		for (int l4 = 0; l4 < 2; l4 = faust_wrap_add(l4, 1)) {
+			fRec2[l4] = 0.0;
 		}
-		for (int l4 = 0; l4 < 2; l4 = l4 + 1) {
-			fRec3[l4] = 0.0;
+		for (int l5 = 0; l5 < 2; l5 = faust_wrap_add(l5, 1)) {
+			fRec0[l5] = 0.0;
+		}
+		for (int l6 = 0; l6 < 2; l6 = faust_wrap_add(l6, 1)) {
+			fVec3[l6] = 0.0;
+		}
+		for (int l7 = 0; l7 < 2; l7 = faust_wrap_add(l7, 1)) {
+			fRec3[l7] = 0.0;
 		}
 	}
 
@@ -129,25 +156,31 @@ public:
 	inline void compute(int count, [[maybe_unused]] float** inputs, float** outputs) {
 		float* input0 = inputs[0];
 		float* output0 = outputs[0];
-		double fSlow0 = fConst0 * static_cast<double>(fVslider0);
-		double fSlow1 = fConst0 * static_cast<double>(fVslider1);
-		double fSlow2 = fConst0 * static_cast<double>(fVslider2);
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
+		double fSlow0 = static_cast<double>(fVslider0);
+		double fSlow1 = static_cast<double>(fVslider1);
+		double fSlow2 = static_cast<double>(fVslider2);
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
 			double fTemp0 = static_cast<double>(input0[i0]);
-			fRec1[0] = fSlow0 + fConst1 * fRec1[1];
-			double fTemp1 = 0.01 * fRec1[0] * fRec0[1] - fTemp0;
-			fVec0[IOTA0 & 1023] = fTemp1;
-			fRec2[0] = fSlow1 + fConst1 * fRec2[1];
-			double fTemp2 = 51.2 * fRec2[0];
-			int iTemp3 = static_cast<int>(fTemp2);
+			fVec0[0] = fSlow0;
+			fRec1[0] = fConst0 * (std::min<double>(1.7976931348623157e+308, fVec0[1] - fSlow0) + fRec1[1]);
+			double fTemp1 = fTemp0 + 0.01 * fRec0[1] * (fSlow0 + fRec1[0]);
+			fVec1[IOTA0 & 1023] = fTemp1;
+			fVec2[0] = fSlow1;
+			fRec2[0] = fConst0 * (std::min<double>(1.7976931348623157e+308, fVec2[1] - fSlow1) + fRec2[1]);
+			double fTemp2 = std::max<double>(0.0, -1.0 + 51.2 * (fSlow1 + fRec2[0]));
+			int iTemp3 = static_cast<int>(std::min<double>(513.0, std::max<double>(-1.0, fTemp2)));
 			double fTemp4 = std::floor(fTemp2);
-			fRec0[0] = fVec0[(IOTA0 - std::min<int>(513, std::max<int>(0, iTemp3))) & 1023] * (fTemp4 + (1.0 - fTemp2)) + (fTemp2 - fTemp4) * fVec0[(IOTA0 - std::min<int>(513, std::max<int>(0, iTemp3 + 1))) & 1023];
-			fRec3[0] = fSlow2 + fConst1 * fRec3[1];
-			output0[i0] = static_cast<float>(0.5 * (fTemp0 + 0.01 * fRec0[0] * fRec3[0]));
+			fRec0[0] = fVec1[(faust_wrap_sub(IOTA0, std::min<int>(513, std::max<int>(0, iTemp3)))) & 1023] * (1.0 - fTemp2 + fTemp4) + (fTemp2 - fTemp4) * fVec1[(faust_wrap_sub(IOTA0, std::min<int>(513, std::max<int>(0, faust_wrap_add(1, iTemp3))))) & 1023];
+			fVec3[0] = fSlow2;
+			fRec3[0] = fConst0 * (std::min<double>(1.7976931348623157e+308, fVec3[1] - fSlow2) + fRec3[1]);
+			output0[i0] = static_cast<float>(0.5 * (fTemp0 + 0.01 * fRec0[1] * (fSlow2 + fRec3[0])));
+			fVec0[1] = fVec0[0];
 			fRec1[1] = fRec1[0];
-			IOTA0 = IOTA0 + 1;
+			IOTA0 = faust_wrap_add(IOTA0, 1);
+			fVec2[1] = fVec2[0];
 			fRec2[1] = fRec2[0];
 			fRec0[1] = fRec0[0];
+			fVec3[1] = fVec3[0];
 			fRec3[1] = fRec3[0];
 		}
 	}

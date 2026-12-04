@@ -26,6 +26,23 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtLfo
 //
 
@@ -45,18 +62,18 @@ public:
 
 	void instanceInitOtLfoSIG0([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
+		for (int l0 = 0; l0 < 2; l0 = faust_wrap_add(l0, 1)) {
 			iVec0[l0] = 0;
 		}
-		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
+		for (int l1 = 0; l1 < 2; l1 = faust_wrap_add(l1, 1)) {
 			iRec0[l1] = 0;
 		}
 	}
 
 	void fillOtLfoSIG0(int count, double* table) {
-		for (int i1 = 0; i1 < count; i1 = i1 + 1) {
+		for (int i1 = 0; i1 < count; i1 = faust_wrap_add(i1, 1)) {
 			iVec0[0] = 1;
-			iRec0[0] = (iVec0[1] + iRec0[1]) % 65536;
+			iRec0[0] = (faust_wrap_add(iVec0[1], iRec0[1])) % 65536;
 			table[i1] = std::sin(9.587379924285257e-05 * static_cast<double>(iRec0[0]));
 			iVec0[1] = iVec0[0];
 			iRec0[1] = iRec0[0];
@@ -85,27 +102,27 @@ public:
 
 	inline void metadata(Meta* m) {
 		m->declare("basics.lib/name", "Faust Basic Element Library");
-		m->declare("basics.lib/version", "1.22.0");
+		m->declare("basics.lib/version", "1.23.10");
 		m->declare("category", "Generator");
 		m->declare("compile_options", "-lang cpp -fpga-mem-th 4 -ct 1 -cn OtLfo -scn OtFaust -es 1 -mcd 16 -mdd 1024 -mdy 33 -double -ftz 0");
 		m->declare("filename", "OtLfo.dsp");
 		m->declare("license", "MIT");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "LFO");
 		m->declare("oscillators.lib/lf_sawpos:author", "Bart Brouns, revised by Stéphane Letz");
-		m->declare("oscillators.lib/lf_sawpos:licence", "STK-4.3");
+		m->declare("oscillators.lib/lf_sawpos:licence", "LicenseRef-STK-4.3");
 		m->declare("oscillators.lib/lf_triangle:author", "Bart Brouns");
-		m->declare("oscillators.lib/lf_triangle:licence", "STK-4.3");
+		m->declare("oscillators.lib/lf_triangle:licence", "LicenseRef-STK-4.3");
 		m->declare("oscillators.lib/name", "Faust Oscillator Library");
 		m->declare("oscillators.lib/saw1:author", "Bart Brouns");
-		m->declare("oscillators.lib/saw1:licence", "STK-4.3");
-		m->declare("oscillators.lib/version", "1.7.0");
+		m->declare("oscillators.lib/saw1:licence", "LicenseRef-STK-4.3");
+		m->declare("oscillators.lib/version", "1.9.6");
 		m->declare("platform.lib/name", "Generic Platform Library");
-		m->declare("platform.lib/version", "1.3.0");
+		m->declare("platform.lib/version", "1.3.2");
 	}
 
 	inline int getNumInputs() {
@@ -124,7 +141,7 @@ public:
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		fConst0 = 1.0 / std::min<double>(1.92e+05, std::max<double>(1.0, static_cast<double>(fSampleRate)));
+		fConst0 = 1.0 / std::min<double>(1.92e+05, std::max<double>(5e+01, static_cast<double>(fSampleRate)));
 	}
 
 	inline void instanceResetUserInterface() {
@@ -132,10 +149,10 @@ public:
 	}
 
 	inline void instanceClear() {
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
+		for (int l2 = 0; l2 < 2; l2 = faust_wrap_add(l2, 1)) {
 			iVec1[l2] = 0;
 		}
-		for (int l3 = 0; l3 < 2; l3 = l3 + 1) {
+		for (int l3 = 0; l3 < 2; l3 = faust_wrap_add(l3, 1)) {
 			fRec1[l3] = 0.0;
 		}
 	}
@@ -165,13 +182,13 @@ public:
 		int iSlow4 = fSlow0 >= 3.0;
 		int iSlow5 = fSlow0 >= 6.0;
 		int iSlow6 = fSlow0 >= 5.0;
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
 			iVec1[0] = 1;
-			double fTemp0 = ((1 - iVec1[1]) ? 0.0 : fRec1[1] + fConst0 * static_cast<double>(input0[i0]));
+			double fTemp0 = ((faust_wrap_sub(1, iVec1[1])) ? 0.0 : fConst0 * static_cast<double>(input0[i0]) + fRec1[1]);
 			fRec1[0] = fTemp0 - std::floor(fTemp0);
-			double fTemp1 = 2.0 * fRec1[0] + -1.0;
-			double fTemp2 = 2.0 * (1.0 - std::fabs(fTemp1)) + -1.0;
-			output0[i0] = static_cast<float>(((iSlow1) ? ((iSlow5) ? 2.0 * static_cast<double>(fRec1[0] <= 0.7) + -1.0 : ((iSlow6) ? 2.0 * static_cast<double>(fRec1[0] <= 0.5) + -1.0 : fTemp1)) : ((iSlow2) ? ((iSlow4) ? 0.75 * fTemp2 + 0.25 * fTemp1 : fTemp2) : ((iSlow3) ? ftbl0OtLfoSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec1[0]), 65535))] : 0.0))));
+			double fTemp1 = -1.0 + 2.0 * fRec1[0];
+			double fTemp2 = -1.0 + 2.0 * (1.0 - std::fabs(fTemp1));
+			output0[i0] = static_cast<float>(((iSlow1) ? ((iSlow5) ? -1.0 + 2.0 * static_cast<double>(fRec1[0] <= 0.7) : ((iSlow6) ? -1.0 + 2.0 * static_cast<double>(fRec1[0] <= 0.5) : fTemp1)) : ((iSlow2) ? ((iSlow4) ? 0.75 * fTemp2 + 0.25 * fTemp1 : fTemp2) : ((iSlow3) ? ftbl0OtLfoSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec1[0]), 65535))] : 0.0))));
 			iVec1[1] = iVec1[0];
 			fRec1[1] = fRec1[0];
 		}

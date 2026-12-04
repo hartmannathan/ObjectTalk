@@ -27,6 +27,23 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtTubeScreamer
 //
 
@@ -43,9 +60,9 @@ protected:
 	double fConst5;
 	float fHslider1;
 	double fRec1[2];
-	double fVec1[2];
 	double fRec0[2];
 	float fHslider2;
+	double fVec1[2];
 	double fRec2[2];
 
 public:
@@ -55,34 +72,37 @@ public:
 
 	inline void metadata(Meta* m) {
 		m->declare("basics.lib/name", "Faust Basic Element Library");
-		m->declare("basics.lib/version", "1.22.0");
+		m->declare("basics.lib/version", "1.23.10");
 		m->declare("category", "Distortion");
 		m->declare("compile_options", "-lang cpp -fpga-mem-th 4 -ct 1 -cn OtTubeScreamer -scn OtFaust -es 1 -mcd 16 -mdd 1024 -mdy 33 -double -ftz 0");
 		m->declare("description", "Ibanez TS-9 simulation");
 		m->declare("filename", "OtTubeScreamer.dsp");
-		m->declare("filters.lib/lowpass0_highpass1", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
+		m->declare("filters.lib/_tanhalf:author", "Julius O. Smith III");
+		m->declare("filters.lib/_tanhalf:license", "MIT");
 		m->declare("filters.lib/lowpass0_highpass1:author", "Julius O. Smith III");
+		m->declare("filters.lib/lowpass0_highpass1:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
+		m->declare("filters.lib/lowpass0_highpass1:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/lowpass:author", "Julius O. Smith III");
 		m->declare("filters.lib/lowpass:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/lowpass:license", "MIT-style STK-4.3 license");
+		m->declare("filters.lib/lowpass:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/name", "Faust Filters Library");
 		m->declare("filters.lib/tf1:author", "Julius O. Smith III");
 		m->declare("filters.lib/tf1:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/tf1:license", "MIT-style STK-4.3 license");
+		m->declare("filters.lib/tf1:license", "LicenseRef-STK-4.3");
 		m->declare("filters.lib/tf1s:author", "Julius O. Smith III");
 		m->declare("filters.lib/tf1s:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/tf1s:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/version", "1.7.1");
+		m->declare("filters.lib/tf1s:license", "LicenseRef-STK-4.3");
+		m->declare("filters.lib/version", "1.13.7");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "Tube Screamer");
 		m->declare("platform.lib/name", "Generic Platform Library");
-		m->declare("platform.lib/version", "1.3.0");
+		m->declare("platform.lib/version", "1.3.2");
 		m->declare("signals.lib/name", "Faust Routing Library");
-		m->declare("signals.lib/version", "1.6.0");
+		m->declare("signals.lib/version", "1.8.3");
 	}
 
 	inline int getNumInputs() {
@@ -92,12 +112,12 @@ public:
 		return 1;
 	}
 
-	static void classInit([[maybe_unused]] int sample_rate) {
+	static void classInit(int) {
 	}
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		fConst0 = std::min<double>(1.92e+05, std::max<double>(1.0, static_cast<double>(fSampleRate)));
+		fConst0 = std::min<double>(1.92e+05, std::max<double>(5e+01, static_cast<double>(fSampleRate)));
 		fConst1 = 3.141592653589793 / fConst0;
 		fConst2 = 0.00044179999999999995 * fConst0;
 		fConst3 = 1.0 / (fConst2 + 1.0);
@@ -112,19 +132,19 @@ public:
 	}
 
 	inline void instanceClear() {
-		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
+		for (int l0 = 0; l0 < 2; l0 = faust_wrap_add(l0, 1)) {
 			fVec0[l0] = 0.0;
 		}
-		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
+		for (int l1 = 0; l1 < 2; l1 = faust_wrap_add(l1, 1)) {
 			fRec1[l1] = 0.0;
 		}
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
-			fVec1[l2] = 0.0;
+		for (int l2 = 0; l2 < 2; l2 = faust_wrap_add(l2, 1)) {
+			fRec0[l2] = 0.0;
 		}
-		for (int l3 = 0; l3 < 2; l3 = l3 + 1) {
-			fRec0[l3] = 0.0;
+		for (int l3 = 0; l3 < 2; l3 = faust_wrap_add(l3, 1)) {
+			fVec1[l3] = 0.0;
 		}
-		for (int l4 = 0; l4 < 2; l4 = l4 + 1) {
+		for (int l4 = 0; l4 < 2; l4 = faust_wrap_add(l4, 1)) {
 			fRec2[l4] = 0.0;
 		}
 	}
@@ -147,26 +167,26 @@ public:
 	inline void compute(int count, [[maybe_unused]] float** inputs, float** outputs) {
 		float* input0 = inputs[0];
 		float* output0 = outputs[0];
-		double fSlow0 = 1.0 / std::tan(fConst1 * static_cast<double>(fHslider0));
-		double fSlow1 = 1.0 / (fSlow0 + 1.0);
-		double fSlow2 = 1.0 - fSlow0;
+		double fSlow0 = std::tan(std::max<double>(0.0, std::min<double>(fConst1 * static_cast<double>(fHslider0), 1.5676547341413067)));
+		double fSlow1 = fSlow0 * std::min<double>(1.7976931348623157e+308, 1.0 / (fSlow0 + 1.0));
+		double fSlow2 = 2.0 * fSlow1;
 		double fSlow3 = fConst5 * (5e+05 * static_cast<double>(fHslider1) + 5.57e+04);
 		double fSlow4 = fSlow3 + 1.0;
 		double fSlow5 = 1.0 - fSlow3;
-		double fSlow6 = 0.0010000000000000009 * std::pow(1e+01, 0.05 * static_cast<double>(fHslider2));
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
+		double fSlow6 = std::pow(1e+01, 0.05 * static_cast<double>(fHslider2));
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
 			double fTemp0 = static_cast<double>(input0[i0]);
 			fVec0[0] = fTemp0;
 			fRec1[0] = -(fConst3 * (fConst4 * fRec1[1] - (fSlow4 * fTemp0 + fSlow5 * fVec0[1])));
-			double fTemp1 = fTemp0 - OtTs9(fRec1[0] - fTemp0);
-			fVec1[0] = fTemp1;
-			fRec0[0] = -(fSlow1 * (fSlow2 * fRec0[1] - (fTemp1 + fVec1[1])));
-			fRec2[0] = fSlow6 + 0.999 * fRec2[1];
-			output0[i0] = static_cast<float>(fRec0[0] * fRec2[0]);
+			double fTemp1 = fTemp0 - (OtTs9(fRec1[0] - fTemp0) + fRec0[1]);
+			fRec0[0] = fRec0[1] + fSlow2 * fTemp1;
+			fVec1[0] = fSlow6;
+			fRec2[0] = 0.999 * (std::min<double>(1.7976931348623157e+308, fVec1[1] - fSlow6) + fRec2[1]);
+			output0[i0] = static_cast<float>((fRec0[1] + fSlow1 * fTemp1) * (fSlow6 + fRec2[0]));
 			fVec0[1] = fVec0[0];
 			fRec1[1] = fRec1[0];
-			fVec1[1] = fVec1[0];
 			fRec0[1] = fRec0[0];
+			fVec1[1] = fVec1[0];
 			fRec2[1] = fRec2[0];
 		}
 	}

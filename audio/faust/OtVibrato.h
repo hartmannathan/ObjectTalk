@@ -26,40 +26,70 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtVibrato
 //
 
-static double OtVibrato_faustpower2_f(double value) {
-	return value * value;
+static double OtVibrato_faustpower2_f(double value_f) {
+	return value_f * value_f;
 }
 
 class OtVibrato : public OtFaust {
 protected:
+	int iVec0[2];
 	int fSampleRate;
 	double fConst0;
 	double fConst1;
-	float fVslider0;
 	double fConst2;
-	int iVec0[2];
-	double fRec9[2];
 	double fConst3;
 	double fConst4;
 	double fConst5;
 	double fConst6;
+	float fVslider0;
+	double fVec1[2];
+	double fConst7;
+	double fRec26[2];
+	double fRec25[2];
+	double fConst8;
+	double fConst9;
+	double fConst10;
+	double fConst11;
 	float fVslider1;
-	double fRec12[2];
+	double fVec2[2];
+	double fRec27[2];
+	double fRec1[2];
+	double fRec2[2];
+	double fRec4[2];
+	double fRec5[2];
+	double fRec7[2];
+	double fRec8[2];
 	double fRec10[2];
 	double fRec11[2];
-	double fConst7;
-	double fRec8[3];
-	double fRec7[3];
-	double fRec6[3];
-	double fRec5[3];
-	double fRec4[3];
-	double fRec3[3];
-	double fRec2[3];
-	double fRec1[3];
-	double fRec0[2];
+	double fRec13[2];
+	double fRec14[2];
+	double fRec16[2];
+	double fRec17[2];
+	double fRec19[2];
+	double fRec20[2];
+	double fRec22[2];
+	double fRec23[2];
+	double fRec24[2];
 
 public:
 	OtVibrato() {
@@ -70,36 +100,23 @@ public:
 		m->declare("category", "Modulation");
 		m->declare("compile_options", "-lang cpp -fpga-mem-th 4 -ct 1 -cn OtVibrato -scn OtFaust -es 1 -mcd 16 -mdd 1024 -mdy 33 -double -ftz 0");
 		m->declare("filename", "OtVibrato.dsp");
-		m->declare("filters.lib/fir:author", "Julius O. Smith III");
-		m->declare("filters.lib/fir:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/fir:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/iir:author", "Julius O. Smith III");
-		m->declare("filters.lib/iir:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/iir:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/lowpass0_highpass1", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/name", "Faust Filters Library");
-		m->declare("filters.lib/nlf2:author", "Julius O. Smith III");
-		m->declare("filters.lib/nlf2:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/nlf2:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/tf2:author", "Julius O. Smith III");
-		m->declare("filters.lib/tf2:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/tf2:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/version", "1.7.1");
 		m->declare("license", "MIT");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "Vibrato");
+		m->declare("oscillators.lib/lf_sawpos:author", "Bart Brouns, revised by Stéphane Letz");
+		m->declare("oscillators.lib/lf_sawpos:licence", "LicenseRef-STK-4.3");
 		m->declare("oscillators.lib/name", "Faust Oscillator Library");
-		m->declare("oscillators.lib/version", "1.7.0");
+		m->declare("oscillators.lib/version", "1.9.6");
 		m->declare("phaflangers.lib/name", "Faust Phaser and Flanger Library");
-		m->declare("phaflangers.lib/version", "1.1.0");
+		m->declare("phaflangers.lib/version", "1.1.4");
 		m->declare("platform.lib/name", "Generic Platform Library");
-		m->declare("platform.lib/version", "1.3.0");
+		m->declare("platform.lib/version", "1.3.2");
 		m->declare("signals.lib/name", "Faust Routing Library");
-		m->declare("signals.lib/version", "1.6.0");
+		m->declare("signals.lib/version", "1.8.3");
 	}
 
 	inline int getNumInputs() {
@@ -109,68 +126,99 @@ public:
 		return 1;
 	}
 
-	static void classInit([[maybe_unused]] int sample_rate) {
+	static void classInit(int) {
 	}
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		fConst0 = std::min<double>(1.92e+05, std::max<double>(1.0, static_cast<double>(fSampleRate)));
-		fConst1 = 44.1 / fConst0;
-		fConst2 = 1.0 - fConst1;
-		fConst3 = std::exp(-(31415.926535897932 / fConst0));
-		fConst4 = 2.0 * fConst3;
-		fConst5 = 1.0 / fConst0;
-		fConst6 = 6.283185307179586 / fConst0;
-		fConst7 = OtVibrato_faustpower2_f(fConst3);
+		fConst0 = std::min<double>(1.92e+05, std::max<double>(5e+01, static_cast<double>(fSampleRate)));
+		fConst1 = 0.5 * std::max<double>(-(31415.926535897932 / fConst0), -8e+01);
+		fConst2 = std::exp(fConst1);
+		fConst3 = sinh(fConst1);
+		fConst4 = OtVibrato_faustpower2_f(fConst2) * OtVibrato_faustpower2_f(fConst3);
+		fConst5 = 2.0 * fConst2 * fConst3 + 1.0;
+		fConst6 = 1.0 / fConst0;
+		fConst7 = 1.0 - 44.1 / fConst0;
+		fConst8 = fConst2 * fConst3 + 1.0;
+		fConst9 = fConst3 * fConst8;
+		fConst10 = 8.0 * fConst2 * fConst9;
+		fConst11 = 16.0 * fConst2;
 	}
 
 	inline void instanceResetUserInterface() {
-		fVslider0 = static_cast<float>(0.0);
-		fVslider1 = static_cast<float>(1.0);
+		fVslider0 = static_cast<float>(1.0);
+		fVslider1 = static_cast<float>(0.0);
 	}
 
 	inline void instanceClear() {
-		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
+		for (int l0 = 0; l0 < 2; l0 = faust_wrap_add(l0, 1)) {
 			iVec0[l0] = 0;
 		}
-		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
-			fRec9[l1] = 0.0;
+		for (int l1 = 0; l1 < 2; l1 = faust_wrap_add(l1, 1)) {
+			fVec1[l1] = 0.0;
 		}
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
-			fRec12[l2] = 0.0;
+		for (int l2 = 0; l2 < 2; l2 = faust_wrap_add(l2, 1)) {
+			fRec26[l2] = 0.0;
 		}
-		for (int l3 = 0; l3 < 2; l3 = l3 + 1) {
-			fRec10[l3] = 0.0;
+		for (int l3 = 0; l3 < 2; l3 = faust_wrap_add(l3, 1)) {
+			fRec25[l3] = 0.0;
 		}
-		for (int l4 = 0; l4 < 2; l4 = l4 + 1) {
-			fRec11[l4] = 0.0;
+		for (int l4 = 0; l4 < 2; l4 = faust_wrap_add(l4, 1)) {
+			fVec2[l4] = 0.0;
 		}
-		for (int l5 = 0; l5 < 3; l5 = l5 + 1) {
-			fRec8[l5] = 0.0;
+		for (int l5 = 0; l5 < 2; l5 = faust_wrap_add(l5, 1)) {
+			fRec27[l5] = 0.0;
 		}
-		for (int l6 = 0; l6 < 3; l6 = l6 + 1) {
-			fRec7[l6] = 0.0;
+		for (int l6 = 0; l6 < 2; l6 = faust_wrap_add(l6, 1)) {
+			fRec1[l6] = 0.0;
 		}
-		for (int l7 = 0; l7 < 3; l7 = l7 + 1) {
-			fRec6[l7] = 0.0;
+		for (int l7 = 0; l7 < 2; l7 = faust_wrap_add(l7, 1)) {
+			fRec2[l7] = 0.0;
 		}
-		for (int l8 = 0; l8 < 3; l8 = l8 + 1) {
-			fRec5[l8] = 0.0;
+		for (int l8 = 0; l8 < 2; l8 = faust_wrap_add(l8, 1)) {
+			fRec4[l8] = 0.0;
 		}
-		for (int l9 = 0; l9 < 3; l9 = l9 + 1) {
-			fRec4[l9] = 0.0;
+		for (int l9 = 0; l9 < 2; l9 = faust_wrap_add(l9, 1)) {
+			fRec5[l9] = 0.0;
 		}
-		for (int l10 = 0; l10 < 3; l10 = l10 + 1) {
-			fRec3[l10] = 0.0;
+		for (int l10 = 0; l10 < 2; l10 = faust_wrap_add(l10, 1)) {
+			fRec7[l10] = 0.0;
 		}
-		for (int l11 = 0; l11 < 3; l11 = l11 + 1) {
-			fRec2[l11] = 0.0;
+		for (int l11 = 0; l11 < 2; l11 = faust_wrap_add(l11, 1)) {
+			fRec8[l11] = 0.0;
 		}
-		for (int l12 = 0; l12 < 3; l12 = l12 + 1) {
-			fRec1[l12] = 0.0;
+		for (int l12 = 0; l12 < 2; l12 = faust_wrap_add(l12, 1)) {
+			fRec10[l12] = 0.0;
 		}
-		for (int l13 = 0; l13 < 2; l13 = l13 + 1) {
-			fRec0[l13] = 0.0;
+		for (int l13 = 0; l13 < 2; l13 = faust_wrap_add(l13, 1)) {
+			fRec11[l13] = 0.0;
+		}
+		for (int l14 = 0; l14 < 2; l14 = faust_wrap_add(l14, 1)) {
+			fRec13[l14] = 0.0;
+		}
+		for (int l15 = 0; l15 < 2; l15 = faust_wrap_add(l15, 1)) {
+			fRec14[l15] = 0.0;
+		}
+		for (int l16 = 0; l16 < 2; l16 = faust_wrap_add(l16, 1)) {
+			fRec16[l16] = 0.0;
+		}
+		for (int l17 = 0; l17 < 2; l17 = faust_wrap_add(l17, 1)) {
+			fRec17[l17] = 0.0;
+		}
+		for (int l18 = 0; l18 < 2; l18 = faust_wrap_add(l18, 1)) {
+			fRec19[l18] = 0.0;
+		}
+		for (int l19 = 0; l19 < 2; l19 = faust_wrap_add(l19, 1)) {
+			fRec20[l19] = 0.0;
+		}
+		for (int l20 = 0; l20 < 2; l20 = faust_wrap_add(l20, 1)) {
+			fRec22[l20] = 0.0;
+		}
+		for (int l21 = 0; l21 < 2; l21 = faust_wrap_add(l21, 1)) {
+			fRec23[l21] = 0.0;
+		}
+		for (int l22 = 0; l22 < 2; l22 = faust_wrap_add(l22, 1)) {
+			fRec24[l22] = 0.0;
 		}
 	}
 
@@ -192,50 +240,97 @@ public:
 	inline void compute(int count, [[maybe_unused]] float** inputs, float** outputs) {
 		float* input0 = inputs[0];
 		float* output0 = outputs[0];
-		double fSlow0 = fConst1 * static_cast<double>(fVslider0);
-		double fSlow1 = fConst1 * static_cast<double>(fVslider1);
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
+		double fSlow0 = static_cast<double>(fVslider0);
+		double fSlow1 = static_cast<double>(fVslider1);
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
 			iVec0[0] = 1;
-			fRec9[0] = fSlow0 + fConst2 * fRec9[1];
-			fRec12[0] = fSlow1 + fConst2 * fRec12[1];
-			double fTemp0 = fConst6 * fRec12[0];
-			double fTemp1 = std::sin(fTemp0);
-			double fTemp2 = std::cos(fTemp0);
-			fRec10[0] = fRec11[1] * fTemp1 + fRec10[1] * fTemp2;
-			fRec11[0] = static_cast<double>(1 - iVec0[1]) + fRec11[1] * fTemp2 - fTemp1 * fRec10[1];
-			double fTemp3 = std::cos(fConst5 * (62769.02121872407 * (1.0 - fRec10[0]) + 125.66370614359172));
-			fRec8[0] = static_cast<double>(input0[i0]) + fRec9[0] * fRec0[1] + fConst4 * fRec8[1] * fTemp3 - fConst7 * fRec8[2];
-			fRec7[0] = fRec8[2] + fConst7 * (fRec8[0] - fRec7[2]) - fConst4 * fTemp3 * (fRec8[1] - fRec7[1]);
-			fRec6[0] = fRec7[2] + fConst7 * (fRec7[0] - fRec6[2]) - fConst4 * fTemp3 * (fRec7[1] - fRec6[1]);
-			fRec5[0] = fRec6[2] + fConst7 * (fRec6[0] - fRec5[2]) - fConst4 * fTemp3 * (fRec6[1] - fRec5[1]);
-			fRec4[0] = fRec5[2] + fConst7 * (fRec5[0] - fRec4[2]) - fConst4 * fTemp3 * (fRec5[1] - fRec4[1]);
-			fRec3[0] = fRec4[2] + fConst7 * (fRec4[0] - fRec3[2]) - fConst4 * fTemp3 * (fRec4[1] - fRec3[1]);
-			fRec2[0] = fRec3[2] + fConst7 * (fRec3[0] - fRec2[2]) - fConst4 * fTemp3 * (fRec3[1] - fRec2[1]);
-			fRec1[0] = fRec2[2] + fConst7 * (fRec2[0] - fRec1[2]) - fConst4 * fTemp3 * (fRec2[1] - fRec1[1]);
-			fRec0[0] = fRec1[2] + fConst7 * fRec1[0] - fConst4 * fTemp3 * fRec1[1];
-			output0[i0] = static_cast<float>(fRec0[0]);
+			fVec1[0] = fSlow0;
+			fRec26[0] = fConst7 * (std::min<double>(1.7976931348623157e+308, fVec1[1] - fSlow0) + fRec26[1]);
+			double fTemp0 = ((faust_wrap_sub(1, iVec0[1])) ? 0.0 : fRec25[1] + fConst6 * (fSlow0 + fRec26[0]));
+			fRec25[0] = fTemp0 - std::floor(fTemp0);
+			double fTemp1 = 0.5 * std::min<double>(2.9845130209103035, fConst6 * (125.66370614359172 + 62769.02121872407 * (1.0 - std::sin(6.283185307179586 * fRec25[0]))));
+			double fTemp2 = fConst4 + fConst5 * OtVibrato_faustpower2_f(std::cos(fTemp1));
+			double fTemp3 = fConst4 + fConst5 * OtVibrato_faustpower2_f(std::sin(fTemp1));
+			double fTemp4 = std::min<double>(1.7976931348623157e+308, 0.25 / fTemp2);
+			double fTemp5 = std::sqrt(4.0 * fTemp3 * fTemp4);
+			double fTemp6 = fTemp2 * fTemp5;
+			double fTemp7 = fTemp4 * std::min<double>(1.7976931348623157e+308, 1.0 / fTemp5);
+			double fTemp8 = 4.0 * fTemp3 - fConst10;
+			double fTemp9 = static_cast<double>(input0[i0]);
+			fVec2[0] = fSlow1;
+			fRec27[0] = fConst7 * (std::min<double>(1.7976931348623157e+308, fVec2[1] - fSlow1) + fRec27[1]);
+			double fTemp10 = fRec24[1] * (fSlow1 + fRec27[0]);
+			double fTemp11 = fTemp6 * (fTemp7 * (fTemp8 * fRec1[1] + fConst11 * fConst3 * (fTemp9 + fTemp10) * fConst8) + fRec2[1]);
+			double fTemp12 = fRec1[1] - fTemp11;
+			double fRec0 = fTemp12;
+			fRec1[0] = fRec1[1] - 2.0 * fTemp11;
+			fRec2[0] = fRec2[1] + 2.0 * fTemp5 * fTemp12;
+			double fTemp13 = fTemp6 * (fTemp7 * (fTemp8 * fRec4[1] + fConst11 * fConst9 * (fTemp9 - fRec0 + fTemp10)) + fRec5[1]);
+			double fTemp14 = fRec4[1] - fTemp13;
+			double fRec3 = fTemp14;
+			fRec4[0] = fRec4[1] - 2.0 * fTemp13;
+			fRec5[0] = fRec5[1] + 2.0 * fTemp5 * fTemp14;
+			double fTemp15 = fRec0 + fRec3;
+			double fTemp16 = fTemp6 * (fTemp7 * (fTemp8 * fRec7[1] + fConst11 * fConst9 * (fTemp9 - fTemp15 + fTemp10)) + fRec8[1]);
+			double fTemp17 = fRec7[1] - fTemp16;
+			double fRec6 = fTemp17;
+			fRec7[0] = fRec7[1] - 2.0 * fTemp16;
+			fRec8[0] = fRec8[1] + 2.0 * fTemp5 * fTemp17;
+			double fTemp18 = fTemp15 + fRec6;
+			double fTemp19 = fTemp6 * (fTemp7 * (fTemp8 * fRec10[1] + fConst11 * fConst9 * (fTemp9 - fTemp18 + fTemp10)) + fRec11[1]);
+			double fTemp20 = fRec10[1] - fTemp19;
+			double fRec9 = fTemp20;
+			fRec10[0] = fRec10[1] - 2.0 * fTemp19;
+			fRec11[0] = fRec11[1] + 2.0 * fTemp5 * fTemp20;
+			double fTemp21 = fTemp18 + fRec9;
+			double fTemp22 = fTemp6 * (fTemp7 * (fTemp8 * fRec13[1] + fConst11 * fConst9 * (fTemp9 - fTemp21 + fTemp10)) + fRec14[1]);
+			double fTemp23 = fRec13[1] - fTemp22;
+			double fRec12 = fTemp23;
+			fRec13[0] = fRec13[1] - 2.0 * fTemp22;
+			fRec14[0] = fRec14[1] + 2.0 * fTemp5 * fTemp23;
+			double fTemp24 = fTemp21 + fRec12;
+			double fTemp25 = fTemp6 * (fTemp7 * (fTemp8 * fRec16[1] + fConst11 * fConst9 * (fTemp9 - fTemp24 + fTemp10)) + fRec17[1]);
+			double fTemp26 = fRec16[1] - fTemp25;
+			double fRec15 = fTemp26;
+			fRec16[0] = fRec16[1] - 2.0 * fTemp25;
+			fRec17[0] = fRec17[1] + 2.0 * fTemp5 * fTemp26;
+			double fTemp27 = fTemp24 + fRec15;
+			double fTemp28 = fTemp6 * (fTemp7 * (fTemp8 * fRec19[1] + fConst11 * fConst9 * (fTemp9 - fTemp27 + fTemp10)) + fRec20[1]);
+			double fTemp29 = fRec19[1] - fTemp28;
+			double fRec18 = fTemp29;
+			fRec19[0] = fRec19[1] - 2.0 * fTemp28;
+			fRec20[0] = fRec20[1] + 2.0 * fTemp5 * fTemp29;
+			double fTemp30 = fTemp27 + fRec18;
+			double fTemp31 = fTemp6 * (fTemp7 * (fTemp8 * fRec22[1] + fConst11 * fConst9 * (fTemp9 - fTemp30 + fTemp10)) + fRec23[1]);
+			double fTemp32 = fRec22[1] - fTemp31;
+			double fRec21 = fTemp32;
+			fRec22[0] = fRec22[1] - 2.0 * fTemp31;
+			fRec23[0] = fRec23[1] + 2.0 * fTemp5 * fTemp32;
+			fRec24[0] = fTemp9 - (fTemp30 + fRec21) + fTemp10;
+			output0[i0] = static_cast<float>(fRec24[0]);
 			iVec0[1] = iVec0[0];
-			fRec9[1] = fRec9[0];
-			fRec12[1] = fRec12[0];
+			fVec1[1] = fVec1[0];
+			fRec26[1] = fRec26[0];
+			fRec25[1] = fRec25[0];
+			fVec2[1] = fVec2[0];
+			fRec27[1] = fRec27[0];
+			fRec1[1] = fRec1[0];
+			fRec2[1] = fRec2[0];
+			fRec4[1] = fRec4[0];
+			fRec5[1] = fRec5[0];
+			fRec7[1] = fRec7[0];
+			fRec8[1] = fRec8[0];
 			fRec10[1] = fRec10[0];
 			fRec11[1] = fRec11[0];
-			fRec8[2] = fRec8[1];
-			fRec8[1] = fRec8[0];
-			fRec7[2] = fRec7[1];
-			fRec7[1] = fRec7[0];
-			fRec6[2] = fRec6[1];
-			fRec6[1] = fRec6[0];
-			fRec5[2] = fRec5[1];
-			fRec5[1] = fRec5[0];
-			fRec4[2] = fRec4[1];
-			fRec4[1] = fRec4[0];
-			fRec3[2] = fRec3[1];
-			fRec3[1] = fRec3[0];
-			fRec2[2] = fRec2[1];
-			fRec2[1] = fRec2[0];
-			fRec1[2] = fRec1[1];
-			fRec1[1] = fRec1[0];
-			fRec0[1] = fRec0[0];
+			fRec13[1] = fRec13[0];
+			fRec14[1] = fRec14[0];
+			fRec16[1] = fRec16[0];
+			fRec17[1] = fRec17[0];
+			fRec19[1] = fRec19[0];
+			fRec20[1] = fRec20[0];
+			fRec22[1] = fRec22[0];
+			fRec23[1] = fRec23[0];
+			fRec24[1] = fRec24[0];
 		}
 	}
 
@@ -293,30 +388,30 @@ public:
 	};
 
 	inline void setParameters([[maybe_unused]] const Parameters& parameters) {
-		fVslider1 = parameters.speed;
-		fVslider0 = parameters.feedback;
+		fVslider0 = parameters.speed;
+		fVslider1 = parameters.feedback;
 	}
 
 	inline Parameters getParameters() {
 		Parameters parameters;
-		parameters.speed = fVslider1;
-		parameters.feedback = fVslider0;
+		parameters.speed = fVslider0;
+		parameters.feedback = fVslider1;
 		return parameters;
 	}
 
 	inline void iterateParameters([[maybe_unused]] std::function<void(const char*, float*, float)> callback) override {
-		callback("speed", &fVslider1, 1.0f);
-		callback("feedback", &fVslider0, 0.0f);
+		callback("speed", &fVslider0, 1.0f);
+		callback("feedback", &fVslider1, 0.0f);
 	}
 
-	inline bool editSpeed() { return OtAudioUi::knob("Speed", &fVslider1, 0.001f, 20.0f, "%.01fhz", false); }
-	inline bool editFeedback() { return OtAudioUi::knob("Feedback", &fVslider0, -1.0f, 1.0f, "%.2f", false); }
+	inline bool editSpeed() { return OtAudioUi::knob("Speed", &fVslider0, 0.001f, 20.0f, "%.01fhz", false); }
+	inline bool editFeedback() { return OtAudioUi::knob("Feedback", &fVslider1, -1.0f, 1.0f, "%.2f", false); }
 
-	inline void setSpeed(float value) { fVslider1 = value; }
-	inline void setFeedback(float value) { fVslider0 = value; }
+	inline void setSpeed(float value) { fVslider0 = value; }
+	inline void setFeedback(float value) { fVslider1 = value; }
 
-	inline float getSpeed() { return fVslider1; }
-	inline float getFeedback() { return fVslider0; }
+	inline float getSpeed() { return fVslider0; }
+	inline float getFeedback() { return fVslider1; }
 
 private:
 	bool initialized = false;

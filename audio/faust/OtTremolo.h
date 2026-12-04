@@ -26,24 +26,41 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtTremolo
 //
 
 class OtTremolo : public OtFaust {
 protected:
+	float fVslider0;
+	double fVec0[2];
 	int fSampleRate;
 	double fConst0;
 	double fConst1;
-	float fVslider0;
-	double fConst2;
-	int iVec0[2];
+	int iVec1[2];
 	double fRec0[2];
-	double fConst3;
+	double fConst2;
 	float fVslider1;
+	double fVec2[2];
 	double fRec3[2];
-	double fRec4[2];
-	double fRec2[2];
 	double fRec1[2];
+	double fRec2[2];
 
 public:
 	OtTremolo() {
@@ -57,16 +74,16 @@ public:
 		m->declare("license", "MIT");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "Tremolo");
 		m->declare("oscillators.lib/name", "Faust Oscillator Library");
-		m->declare("oscillators.lib/version", "1.7.0");
+		m->declare("oscillators.lib/version", "1.9.6");
 		m->declare("platform.lib/name", "Generic Platform Library");
-		m->declare("platform.lib/version", "1.3.0");
+		m->declare("platform.lib/version", "1.3.2");
 		m->declare("signals.lib/name", "Faust Routing Library");
-		m->declare("signals.lib/version", "1.6.0");
+		m->declare("signals.lib/version", "1.8.3");
 	}
 
 	inline int getNumInputs() {
@@ -76,15 +93,14 @@ public:
 		return 1;
 	}
 
-	static void classInit([[maybe_unused]] int sample_rate) {
+	static void classInit(int) {
 	}
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		fConst0 = std::min<double>(1.92e+05, std::max<double>(1.0, static_cast<double>(fSampleRate)));
-		fConst1 = 44.1 / fConst0;
-		fConst2 = 1.0 - fConst1;
-		fConst3 = 6.283185307179586 / fConst0;
+		fConst0 = std::min<double>(1.92e+05, std::max<double>(5e+01, static_cast<double>(fSampleRate)));
+		fConst1 = 1.0 - 44.1 / fConst0;
+		fConst2 = 3.141592653589793 / fConst0;
 	}
 
 	inline void instanceResetUserInterface() {
@@ -93,23 +109,26 @@ public:
 	}
 
 	inline void instanceClear() {
-		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
-			iVec0[l0] = 0;
+		for (int l0 = 0; l0 < 2; l0 = faust_wrap_add(l0, 1)) {
+			fVec0[l0] = 0.0;
 		}
-		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
-			fRec0[l1] = 0.0;
+		for (int l1 = 0; l1 < 2; l1 = faust_wrap_add(l1, 1)) {
+			iVec1[l1] = 0;
 		}
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
-			fRec3[l2] = 0.0;
+		for (int l2 = 0; l2 < 2; l2 = faust_wrap_add(l2, 1)) {
+			fRec0[l2] = 0.0;
 		}
-		for (int l3 = 0; l3 < 2; l3 = l3 + 1) {
-			fRec4[l3] = 0.0;
+		for (int l3 = 0; l3 < 2; l3 = faust_wrap_add(l3, 1)) {
+			fVec2[l3] = 0.0;
 		}
-		for (int l4 = 0; l4 < 2; l4 = l4 + 1) {
-			fRec2[l4] = 0.0;
+		for (int l4 = 0; l4 < 2; l4 = faust_wrap_add(l4, 1)) {
+			fRec3[l4] = 0.0;
 		}
-		for (int l5 = 0; l5 < 2; l5 = l5 + 1) {
+		for (int l5 = 0; l5 < 2; l5 = faust_wrap_add(l5, 1)) {
 			fRec1[l5] = 0.0;
+		}
+		for (int l6 = 0; l6 < 2; l6 = faust_wrap_add(l6, 1)) {
+			fRec2[l6] = 0.0;
 		}
 	}
 
@@ -131,22 +150,25 @@ public:
 	inline void compute(int count, [[maybe_unused]] float** inputs, float** outputs) {
 		float* input0 = inputs[0];
 		float* output0 = outputs[0];
-		double fSlow0 = fConst1 * static_cast<double>(fVslider0);
-		double fSlow1 = fConst1 * static_cast<double>(fVslider1);
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
-			iVec0[0] = 1;
-			fRec0[0] = fSlow0 + fConst2 * fRec0[1];
-			fRec3[0] = fSlow1 + fConst2 * fRec3[1];
-			fRec4[0] = fRec4[1] - fConst3 * fRec3[0] * fRec1[1];
-			fRec2[0] = fConst3 * fRec3[0] * fRec4[0] + static_cast<double>(1 - iVec0[1]) + fRec2[1];
-			fRec1[0] = fRec2[0];
-			output0[i0] = static_cast<float>(static_cast<double>(input0[i0]) * (1.0 - 0.01 * fRec0[0] * (1.0 - std::max<double>(0.0, 0.5 * (fRec1[0] + 1.0)))));
-			iVec0[1] = iVec0[0];
+		double fSlow0 = static_cast<double>(fVslider0);
+		double fSlow1 = static_cast<double>(fVslider1);
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
+			fVec0[0] = fSlow0;
+			iVec1[0] = 1;
+			fRec0[0] = fConst1 * (std::min<double>(1.7976931348623157e+308, fVec0[1] - fSlow0) + fRec0[1]);
+			fVec2[0] = fSlow1;
+			fRec3[0] = fConst1 * (std::min<double>(1.7976931348623157e+308, fVec2[1] - fSlow1) + fRec3[1]);
+			double fTemp0 = std::sin(fConst2 * (fSlow1 + fRec3[0]));
+			fRec1[0] = fRec1[1] - 2.0 * fRec2[1] * fTemp0;
+			fRec2[0] = static_cast<double>(faust_wrap_sub(1, iVec1[1])) + fRec2[1] + 2.0 * fTemp0 * fRec1[0];
+			output0[i0] = static_cast<float>(static_cast<double>(input0[i0]) * (1.0 - 0.01 * (fSlow0 + fRec0[0]) * (1.0 - std::max<double>(0.0, 0.5 * (1.0 + fRec2[0])))));
+			fVec0[1] = fVec0[0];
+			iVec1[1] = iVec1[0];
 			fRec0[1] = fRec0[0];
+			fVec2[1] = fVec2[0];
 			fRec3[1] = fRec3[0];
-			fRec4[1] = fRec4[0];
-			fRec2[1] = fRec2[0];
 			fRec1[1] = fRec1[0];
+			fRec2[1] = fRec2[0];
 		}
 	}
 

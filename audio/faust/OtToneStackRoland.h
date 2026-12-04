@@ -26,14 +26,31 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtToneStackRoland
 //
 
-static double OtToneStackRoland_faustpower2_f(double value) {
-	return value * value;
+static double OtToneStackRoland_faustpower2_f(double value_f) {
+	return value_f * value_f;
 }
-static double OtToneStackRoland_faustpower3_f(double value) {
-	return value * value * value;
+static double OtToneStackRoland_faustpower3_f(double value_f) {
+	return value_f * value_f * value_f;
 }
 
 class OtToneStackRoland : public OtFaust {
@@ -42,11 +59,10 @@ protected:
 	double fConst0;
 	float fVslider0;
 	float fVslider1;
-	double fConst1;
-	double fConst2;
 	float fVslider2;
-	double fConst3;
-	double fRec0[4];
+	double fRec0[2];
+	double fRec1[2];
+	double fRec2[2];
 
 public:
 	OtToneStackRoland() {
@@ -57,29 +73,20 @@ public:
 		m->declare("category", "Equalizer");
 		m->declare("compile_options", "-lang cpp -fpga-mem-th 4 -ct 1 -cn OtToneStackRoland -scn OtFaust -es 1 -mcd 16 -mdd 1024 -mdy 33 -double -ftz 0");
 		m->declare("filename", "OtToneStackRoland.dsp");
-		m->declare("filters.lib/fir:author", "Julius O. Smith III");
-		m->declare("filters.lib/fir:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/fir:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/iir:author", "Julius O. Smith III");
-		m->declare("filters.lib/iir:copyright", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/iir:license", "MIT-style STK-4.3 license");
-		m->declare("filters.lib/lowpass0_highpass1", "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>");
-		m->declare("filters.lib/name", "Faust Filters Library");
-		m->declare("filters.lib/version", "1.7.1");
 		m->declare("license", "MIT");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "Tone Stack");
 		m->declare("platform.lib/name", "Generic Platform Library");
-		m->declare("platform.lib/version", "1.3.0");
+		m->declare("platform.lib/version", "1.3.2");
 		m->declare("tonestacks.lib/author", "Guitarix project (<http://guitarix.sourceforge.net/>)");
 		m->declare("tonestacks.lib/copyright", "Guitarix project");
-		m->declare("tonestacks.lib/license", "LGPL");
+		m->declare("tonestacks.lib/license", "LGPL-2.1-or-later");
 		m->declare("tonestacks.lib/name", "Faust Tonestack Emulation Library");
-		m->declare("tonestacks.lib/version", "1.28.0");
+		m->declare("tonestacks.lib/version", "1.28.3");
 	}
 
 	inline int getNumInputs() {
@@ -89,15 +96,12 @@ public:
 		return 1;
 	}
 
-	static void classInit([[maybe_unused]] int sample_rate) {
+	static void classInit(int) {
 	}
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		fConst0 = 2.0 * std::min<double>(1.92e+05, std::max<double>(1.0, static_cast<double>(fSampleRate)));
-		fConst1 = OtToneStackRoland_faustpower2_f(fConst0);
-		fConst2 = OtToneStackRoland_faustpower3_f(fConst0);
-		fConst3 = 3.0 * fConst2;
+		fConst0 = 0.5 / std::min<double>(1.92e+05, std::max<double>(5e+01, static_cast<double>(fSampleRate)));
 	}
 
 	inline void instanceResetUserInterface() {
@@ -107,8 +111,14 @@ public:
 	}
 
 	inline void instanceClear() {
-		for (int l0 = 0; l0 < 4; l0 = l0 + 1) {
+		for (int l0 = 0; l0 < 2; l0 = faust_wrap_add(l0, 1)) {
 			fRec0[l0] = 0.0;
+		}
+		for (int l1 = 0; l1 < 2; l1 = faust_wrap_add(l1, 1)) {
+			fRec1[l1] = 0.0;
+		}
+		for (int l2 = 0; l2 < 2; l2 = faust_wrap_add(l2, 1)) {
+			fRec2[l2] = 0.0;
 		}
 	}
 
@@ -130,38 +140,46 @@ public:
 	inline void compute(int count, [[maybe_unused]] float** inputs, float** outputs) {
 		float* input0 = inputs[0];
 		float* output0 = outputs[0];
-		double fSlow0 = static_cast<double>(fVslider0);
-		double fSlow1 = 0.0008200000000000001 * fSlow0;
-		double fSlow2 = std::exp(3.4 * (static_cast<double>(fVslider1) + -1.0));
-		double fSlow3 = 0.00831 * fSlow2;
-		double fSlow4 = fConst0 * (fSlow1 + fSlow3 + 0.005107400000000001);
-		double fSlow5 = 2.7256800000000006e-07 * fSlow0;
-		double fSlow6 = fConst1 * (fSlow0 * (6.8142000000000025e-06 * fSlow2 + -7.876920000000001e-07 - fSlow5) + 2.851440000000001e-05 * fSlow2 + 1.4234760000000002e-06);
-		double fSlow7 = fSlow4 + fSlow6;
-		double fSlow8 = 4.724676000000001e-10 * fSlow2 - 1.8898704000000002e-11 * fSlow0;
-		double fSlow9 = 1.6641900000000002e-09 * fSlow2;
-		double fSlow10 = fConst2 * (fSlow0 * (fSlow8 + -4.7668896000000004e-11) + fSlow9 + 6.656760000000001e-11);
-		double fSlow11 = 1.0 / (-1.0 - (fSlow7 + fSlow10));
-		double fSlow12 = static_cast<double>(fVslider2);
-		double fSlow13 = fConst1 * (2.829e-07 * fSlow12 + fSlow0 * (3.2176800000000005e-07 - fSlow5) + fSlow2 * (6.8142000000000025e-06 * fSlow0 + 7.779000000000002e-07) + 3.1116000000000005e-08);
-		double fSlow14 = fSlow0 * (fSlow8 + 1.8898704000000002e-11) + fSlow12 * (fSlow9 + 6.656760000000001e-11 * (1.0 - fSlow0));
-		double fSlow15 = fConst3 * fSlow14;
-		double fSlow16 = fConst0 * (fSlow3 + fSlow1 + 6e-05 * fSlow12 + 0.00033240000000000006);
-		double fSlow17 = fSlow13 + fSlow15 - fSlow16;
-		double fSlow18 = fSlow6 - (fSlow4 + 3.0 * (1.0 - fSlow10));
-		double fSlow19 = fSlow7 - 3.0 * (fSlow10 + 1.0);
-		double fSlow20 = fSlow4 + fSlow10 + (-1.0 - fSlow6);
-		double fSlow21 = fSlow16 + fSlow13;
-		double fSlow22 = fSlow21 - fSlow15;
-		double fSlow23 = fConst2 * fSlow14;
-		double fSlow24 = fSlow16 + fSlow23 - fSlow13;
-		double fSlow25 = fSlow21 + fSlow23;
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
-			fRec0[0] = static_cast<double>(input0[i0]) - fSlow11 * (fSlow18 * fRec0[1] + fSlow19 * fRec0[2] + fSlow20 * fRec0[3]);
-			output0[i0] = static_cast<float>(fSlow11 * (fSlow17 * fRec0[1] + fSlow22 * fRec0[2] + fSlow24 * fRec0[3] - fSlow25 * fRec0[0]));
-			for (int j0 = 3; j0 > 0; j0 = j0 - 1) {
-				fRec0[j0] = fRec0[j0 - 1];
-			}
+		double fSlow0 = std::exp(3.4 * (static_cast<double>(fVslider0) + -1.0));
+		double fSlow1 = 1.6641900000000002e-09 * fSlow0;
+		double fSlow2 = static_cast<double>(fVslider1);
+		double fSlow3 = 4.724676000000001e-10 * fSlow0 - 1.8898704000000002e-11 * fSlow2;
+		double fSlow4 = fSlow1 + fSlow2 * (fSlow3 + -4.7668896000000004e-11) + 6.656760000000001e-11;
+		double fSlow5 = std::min<double>(1.7976931348623157e+308, 1.0 / fSlow4);
+		double fSlow6 = 2.7256800000000006e-07 * fSlow2;
+		double fSlow7 = fSlow2 * (6.8142000000000025e-06 * fSlow0 + -7.876920000000001e-07 - fSlow6) + 2.851440000000001e-05 * fSlow0 + 1.4234760000000002e-06;
+		double fSlow8 = fSlow5 * fSlow7;
+		double fSlow9 = fSlow4 * fSlow5 * fSlow7;
+		double fSlow10 = std::min<double>(1.7976931348623157e+308, 1.0 / fSlow7);
+		double fSlow11 = OtToneStackRoland_faustpower2_f(fSlow10);
+		double fSlow12 = 0.0008200000000000001 * fSlow2;
+		double fSlow13 = 0.00831 * fSlow0;
+		double fSlow14 = fSlow12 + fSlow13 + 0.005107400000000001;
+		double fSlow15 = fSlow9 * fSlow10;
+		double fSlow16 = std::min<double>(1.7976931348623157e+308, 1.0 / (fConst0 * fSlow8 * (fConst0 * fSlow9 * fSlow11 * (fSlow14 + fConst0 * fSlow15) + 1.0) + 1.0));
+		double fSlow17 = fConst0 * fSlow8;
+		double fSlow18 = static_cast<double>(fVslider2);
+		double fSlow19 = 2.829e-07 * fSlow18 + fSlow2 * (3.2176800000000005e-07 - fSlow6) + fSlow0 * (6.8142000000000025e-06 * fSlow2 + 7.779000000000002e-07) + 3.1116000000000005e-08;
+		double fSlow20 = fSlow19 * fSlow10;
+		double fSlow21 = 6e-05 * fSlow18 + fSlow12 + fSlow13 + 0.00033240000000000006;
+		double fSlow22 = fSlow2 * (fSlow3 + 1.8898704000000002e-11) + fSlow18 * (fSlow1 + 6.656760000000001e-11 * (1.0 - fSlow2)) + fConst0 * fSlow7 * fSlow10 * (fSlow19 + fConst0 * fSlow15 * fSlow21);
+		double fSlow23 = fConst0 * fSlow7;
+		double fSlow24 = fSlow4 * fSlow11;
+		double fSlow25 = fSlow14 * fSlow16;
+		double fSlow26 = fConst0 * fSlow15 * fSlow16;
+		double fSlow27 = fConst0 * OtToneStackRoland_faustpower2_f(fSlow4) * fSlow5 * fSlow7 * OtToneStackRoland_faustpower3_f(fSlow10) * fSlow16;
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
+			double fTemp0 = static_cast<double>(input0[i0]);
+			double fTemp1 = fRec0[1] + fSlow5 * (fSlow22 * fTemp0 + fSlow23 * (fRec1[1] + fSlow17 * fRec2[1]));
+			double fTemp2 = fSlow16 * fTemp1;
+			double fTemp3 = fRec1[1] + fSlow17 * (fRec2[1] + fSlow24 * (fSlow21 * fTemp0 - fSlow25 * fTemp1 - fSlow26 * fTemp1));
+			fRec0[0] = 2.0 * (fRec0[1] + fSlow17 * (fSlow20 * fTemp0 - fTemp2 + fTemp3)) - fRec0[1];
+			fRec1[0] = 2.0 * fTemp3 - fRec1[1];
+			fRec2[0] = 2.0 * (fRec2[1] - fSlow27 * fTemp1) - fRec2[1];
+			output0[i0] = static_cast<float>(fTemp2);
+			fRec0[1] = fRec0[0];
+			fRec1[1] = fRec1[0];
+			fRec2[1] = fRec2[0];
 		}
 	}
 
@@ -220,35 +238,35 @@ public:
 	};
 
 	inline void setParameters([[maybe_unused]] const Parameters& parameters) {
-		fVslider1 = parameters.bass;
-		fVslider0 = parameters.middle;
+		fVslider0 = parameters.bass;
+		fVslider1 = parameters.middle;
 		fVslider2 = parameters.treble;
 	}
 
 	inline Parameters getParameters() {
 		Parameters parameters;
-		parameters.bass = fVslider1;
-		parameters.middle = fVslider0;
+		parameters.bass = fVslider0;
+		parameters.middle = fVslider1;
 		parameters.treble = fVslider2;
 		return parameters;
 	}
 
 	inline void iterateParameters([[maybe_unused]] std::function<void(const char*, float*, float)> callback) override {
-		callback("bass", &fVslider1, 0.5f);
-		callback("middle", &fVslider0, 0.5f);
+		callback("bass", &fVslider0, 0.5f);
+		callback("middle", &fVslider1, 0.5f);
 		callback("treble", &fVslider2, 0.5f);
 	}
 
-	inline bool editBass() { return OtAudioUi::knob("Bass", &fVslider1, 0.0f, 1.0f, "%.2f", false); }
-	inline bool editMiddle() { return OtAudioUi::knob("Middle", &fVslider0, 0.0f, 1.0f, "%.2f", false); }
+	inline bool editBass() { return OtAudioUi::knob("Bass", &fVslider0, 0.0f, 1.0f, "%.2f", false); }
+	inline bool editMiddle() { return OtAudioUi::knob("Middle", &fVslider1, 0.0f, 1.0f, "%.2f", false); }
 	inline bool editTreble() { return OtAudioUi::knob("Treble", &fVslider2, 0.0f, 1.0f, "%.2f", false); }
 
-	inline void setBass(float value) { fVslider1 = value; }
-	inline void setMiddle(float value) { fVslider0 = value; }
+	inline void setBass(float value) { fVslider0 = value; }
+	inline void setMiddle(float value) { fVslider1 = value; }
 	inline void setTreble(float value) { fVslider2 = value; }
 
-	inline float getBass() { return fVslider1; }
-	inline float getMiddle() { return fVslider0; }
+	inline float getBass() { return fVslider0; }
+	inline float getMiddle() { return fVslider1; }
 	inline float getTreble() { return fVslider2; }
 
 private:

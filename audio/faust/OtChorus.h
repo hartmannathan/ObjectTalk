@@ -26,6 +26,23 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtChorus
 //
 
@@ -44,15 +61,15 @@ public:
 
 	void instanceInitOtChorusSIG0([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
+		for (int l2 = 0; l2 < 2; l2 = faust_wrap_add(l2, 1)) {
 			iRec1[l2] = 0;
 		}
 	}
 
 	void fillOtChorusSIG0(int count, double* table) {
-		for (int i1 = 0; i1 < count; i1 = i1 + 1) {
-			iRec1[0] = iRec1[1] + 1;
-			table[i1] = std::sin(9.587379924285257e-05 * static_cast<double>(iRec1[0] + -1));
+		for (int i1 = 0; i1 < count; i1 = faust_wrap_add(i1, 1)) {
+			iRec1[0] = faust_wrap_add(1, iRec1[1]);
+			table[i1] = std::sin(9.587379924285257e-05 * static_cast<double>(faust_wrap_add(-1, iRec1[0])));
 			iRec1[1] = iRec1[0];
 		}
 	}
@@ -94,7 +111,7 @@ public:
 		m->declare("math.lib/deprecated", "This library is deprecated and is not maintained anymore. It will be removed in August 2017.");
 		m->declare("math.lib/license", "LGPL with exception");
 		m->declare("math.lib/name", "Math Library");
-		m->declare("math.lib/version", "1.0");
+		m->declare("math.lib/version", "1.0.1");
 		m->declare("music.lib/author", "GRAME");
 		m->declare("music.lib/copyright", "GRAME");
 		m->declare("music.lib/deprecated", "This library is deprecated and is not maintained anymore. It will be removed in August 2017.");
@@ -134,13 +151,13 @@ public:
 
 	inline void instanceClear() {
 		IOTA0 = 0;
-		for (int l0 = 0; l0 < 65536; l0 = l0 + 1) {
+		for (int l0 = 0; l0 < 65536; l0 = faust_wrap_add(l0, 1)) {
 			fVec0[l0] = 0.0;
 		}
-		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
+		for (int l1 = 0; l1 < 2; l1 = faust_wrap_add(l1, 1)) {
 			fRec0[l1] = 0.0;
 		}
-		for (int l3 = 0; l3 < 65536; l3 = l3 + 1) {
+		for (int l3 = 0; l3 < 65536; l3 = faust_wrap_add(l3, 1)) {
 			fVec1[l3] = 0.0;
 		}
 	}
@@ -169,25 +186,25 @@ public:
 		double fSlow1 = fConst1 * static_cast<double>(fVslider1);
 		double fSlow2 = static_cast<double>(fVslider2);
 		double fSlow3 = fConst2 * static_cast<double>(fVslider3);
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
 			double fTemp0 = static_cast<double>(input0[i0]);
 			fVec0[IOTA0 & 65535] = fTemp0;
-			fRec0[0] = fSlow3 + (fRec0[1] - std::floor(fSlow3 + fRec0[1]));
+			fRec0[0] = fSlow3 - std::floor(fSlow3 + fRec0[1]) + fRec0[1];
 			double fTemp1 = 65536.0 * (fRec0[0] - std::floor(fRec0[0]));
 			double fTemp2 = std::floor(fTemp1);
 			int iTemp3 = static_cast<int>(fTemp2);
-			double fTemp4 = fSlow1 * (fSlow2 * ((fTemp2 + (1.0 - fTemp1)) * ftbl0OtChorusSIG0[iTemp3 & 65535] + (fTemp1 - fTemp2) * ftbl0OtChorusSIG0[(iTemp3 + 1) & 65535]) + 1.0);
+			double fTemp4 = fSlow1 * (1.0 + fSlow2 * ((1.0 - fTemp1 + fTemp2) * ftbl0OtChorusSIG0[std::max<int>(0, std::min<int>(iTemp3 & 65535, 65535))] + (fTemp1 - fTemp2) * ftbl0OtChorusSIG0[std::max<int>(0, std::min<int>((faust_wrap_add(1, iTemp3)) & 65535, 65535))]));
 			int iTemp5 = static_cast<int>(fTemp4);
 			int iTemp6 = iTemp5 & 65535;
 			double fTemp7 = static_cast<double>(iTemp5);
-			double fTemp8 = fTemp7 + (1.0 - fTemp4);
+			double fTemp8 = 1.0 - fTemp4 + fTemp7;
 			double fTemp9 = fTemp4 - fTemp7;
-			int iTemp10 = (iTemp5 + 1) & 65535;
-			output0[i0] = static_cast<float>(fTemp0 + fSlow0 * (fVec0[(IOTA0 - iTemp6) & 65535] * fTemp8 + fTemp9 * fVec0[(IOTA0 - iTemp10) & 65535]));
+			int iTemp10 = (faust_wrap_add(1, iTemp5)) & 65535;
+			output0[i0] = static_cast<float>(fTemp0 + fSlow0 * (fVec0[(faust_wrap_sub(IOTA0, iTemp6)) & 65535] * fTemp8 + fTemp9 * fVec0[(faust_wrap_sub(IOTA0, iTemp10)) & 65535]));
 			double fTemp11 = static_cast<double>(input1[i0]);
 			fVec1[IOTA0 & 65535] = fTemp11;
-			output1[i0] = static_cast<float>(fTemp11 + fSlow0 * (fTemp8 * fVec1[(IOTA0 - iTemp6) & 65535] + fTemp9 * fVec1[(IOTA0 - iTemp10) & 65535]));
-			IOTA0 = IOTA0 + 1;
+			output1[i0] = static_cast<float>(fTemp11 + fSlow0 * (fTemp8 * fVec1[(faust_wrap_sub(IOTA0, iTemp6)) & 65535] + fTemp9 * fVec1[(faust_wrap_sub(IOTA0, iTemp10)) & 65535]));
+			IOTA0 = faust_wrap_add(IOTA0, 1);
 			fRec0[1] = fRec0[0];
 		}
 	}

@@ -26,21 +26,39 @@
 
 
 //
+//	Defines
+//
+
+#ifndef FAUST_INT_WRAP
+#define FAUST_INT_WRAP
+inline int faust_wrap_add(int a, int b) { return int((unsigned int)a + (unsigned int)b); }
+inline int faust_wrap_sub(int a, int b) { return int((unsigned int)a - (unsigned int)b); }
+inline int faust_wrap_mul(int a, int b) { return int((unsigned int)a * (unsigned int)b); }
+#endif
+
+#ifdef __APPLE__
+#define exp10f __exp10f
+#define exp10 __exp10
+#endif
+
+
+//
 //  OtAdsr
 //
 
 class OtAdsr : public OtFaust {
 protected:
 	int iVec0[2];
-	float fVslider0;
-	int iRec1[2];
+	int iRec0[2];
 	int fSampleRate;
 	double fConst0;
+	float fVslider0;
 	float fVslider1;
+	double fVec1[2];
 	float fVslider2;
-	double fConst1;
 	float fVslider3;
-	double fRec0[2];
+	double fConst1;
+	double fRec1[2];
 
 public:
 	OtAdsr() {
@@ -49,28 +67,28 @@ public:
 
 	inline void metadata(Meta* m) {
 		m->declare("basics.lib/name", "Faust Basic Element Library");
-		m->declare("basics.lib/version", "1.22.0");
+		m->declare("basics.lib/version", "1.23.10");
 		m->declare("category", "Envelope");
 		m->declare("compile_options", "-lang cpp -fpga-mem-th 4 -ct 1 -cn OtAdsr -scn OtFaust -es 1 -mcd 16 -mdd 1024 -mdy 33 -double -ftz 0");
 		m->declare("envelopes.lib/adsre:author", "Julius O. Smith III");
-		m->declare("envelopes.lib/adsre:licence", "STK-4.3");
+		m->declare("envelopes.lib/adsre:licence", "LicenseRef-STK-4.3");
 		m->declare("envelopes.lib/author", "GRAME");
 		m->declare("envelopes.lib/copyright", "GRAME");
-		m->declare("envelopes.lib/license", "LGPL with exception");
+		m->declare("envelopes.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("envelopes.lib/name", "Faust Envelope Library");
-		m->declare("envelopes.lib/version", "1.3.0");
+		m->declare("envelopes.lib/version", "1.3.5");
 		m->declare("filename", "OtAdsr.dsp");
 		m->declare("license", "MIT");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
-		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/license", "LicenseRef-LGPL-2.1-or-later-with-Faust-exception");
 		m->declare("maths.lib/name", "Faust Math Library");
-		m->declare("maths.lib/version", "2.9.0");
+		m->declare("maths.lib/version", "2.9.6");
 		m->declare("name", "ADSR");
 		m->declare("platform.lib/name", "Generic Platform Library");
-		m->declare("platform.lib/version", "1.3.0");
+		m->declare("platform.lib/version", "1.3.2");
 		m->declare("signals.lib/name", "Faust Routing Library");
-		m->declare("signals.lib/version", "1.6.0");
+		m->declare("signals.lib/version", "1.8.3");
 	}
 
 	inline int getNumInputs() {
@@ -80,31 +98,34 @@ public:
 		return 1;
 	}
 
-	static void classInit([[maybe_unused]] int sample_rate) {
+	static void classInit(int) {
 	}
 
 	inline void instanceConstants([[maybe_unused]] int sample_rate) {
 		fSampleRate = sample_rate;
-		fConst0 = std::min<double>(1.92e+05, std::max<double>(1.0, static_cast<double>(fSampleRate)));
+		fConst0 = std::min<double>(1.92e+05, std::max<double>(5e+01, static_cast<double>(fSampleRate)));
 		fConst1 = 1.0 / fConst0;
 	}
 
 	inline void instanceResetUserInterface() {
-		fVslider0 = static_cast<float>(0.03);
-		fVslider1 = static_cast<float>(0.01);
-		fVslider2 = static_cast<float>(0.05);
-		fVslider3 = static_cast<float>(0.8);
+		fVslider0 = static_cast<float>(0.01);
+		fVslider1 = static_cast<float>(0.8);
+		fVslider2 = static_cast<float>(0.03);
+		fVslider3 = static_cast<float>(0.05);
 	}
 
 	inline void instanceClear() {
-		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
+		for (int l0 = 0; l0 < 2; l0 = faust_wrap_add(l0, 1)) {
 			iVec0[l0] = 0;
 		}
-		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
-			iRec1[l1] = 0;
+		for (int l1 = 0; l1 < 2; l1 = faust_wrap_add(l1, 1)) {
+			iRec0[l1] = 0;
 		}
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
-			fRec0[l2] = 0.0;
+		for (int l2 = 0; l2 < 2; l2 = faust_wrap_add(l2, 1)) {
+			fVec1[l2] = 0.0;
+		}
+		for (int l3 = 0; l3 < 2; l3 = faust_wrap_add(l3, 1)) {
+			fRec1[l3] = 0.0;
 		}
 	}
 
@@ -127,25 +148,27 @@ public:
 		float* input0 = inputs[0];
 		float* output0 = outputs[0];
 		double fSlow0 = static_cast<double>(fVslider0);
-		double fSlow1 = static_cast<double>(fVslider1);
-		int iSlow2 = static_cast<int>(fConst0 * fSlow1);
+		int iSlow1 = static_cast<int>(fConst0 * fSlow0);
+		double fSlow2 = static_cast<double>(fVslider1);
 		double fSlow3 = static_cast<double>(fVslider2);
 		double fSlow4 = static_cast<double>(fVslider3);
-		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
+		for (int i0 = 0; i0 < count; i0 = faust_wrap_add(i0, 1)) {
 			int iTemp0 = static_cast<double>(input0[i0]) > 0.0;
 			iVec0[0] = iTemp0;
-			iRec1[0] = iTemp0 * (iRec1[1] + 1);
-			int iTemp1 = iTemp0 - iVec0[1];
-			int iTemp2 = (iRec1[0] < iSlow2) | (iTemp1 * (iTemp1 > 0));
-			double fTemp3 = 0.1447178002894356 * ((iTemp0) ? ((iTemp2) ? fSlow1 : fSlow3) : fSlow0);
-			int iTemp4 = std::fabs(fTemp3) < 2.220446049250313e-16;
-			double fTemp5 = ((iTemp4) ? 0.0 : std::exp(-(fConst1 / ((iTemp4) ? 1.0 : fTemp3))));
-			double fTemp6 = static_cast<double>(iTemp0);
-			fRec0[0] = (1.0 - fTemp5) * ((iTemp0) ? ((iTemp2) ? fTemp6 : fSlow4 * fTemp6) : 0.0) + fTemp5 * fRec0[1];
-			output0[i0] = static_cast<float>(fRec0[0]);
+			iRec0[0] = faust_wrap_mul(iTemp0, faust_wrap_add(1, iRec0[1]));
+			int iTemp1 = faust_wrap_sub(iTemp0, iVec0[1]);
+			int iTemp2 = (iRec0[0] < iSlow1) | (faust_wrap_mul(iTemp1, iTemp1 > 0));
+			double fTemp3 = static_cast<double>(iTemp0);
+			double fTemp4 = ((iTemp0) ? ((iTemp2) ? fTemp3 : fSlow2 * fTemp3) : 0.0);
+			fVec1[0] = fTemp4;
+			double fTemp5 = 0.1447178002894356 * ((iTemp0) ? ((iTemp2) ? fSlow0 : fSlow4) : fSlow3);
+			int iTemp6 = std::fabs(fTemp5) < 2.220446049250313e-16;
+			fRec1[0] = ((iTemp6) ? 0.0 : std::exp(-(fConst1 / ((iTemp6) ? 1.0 : fTemp5)))) * (fRec1[1] + std::min<double>(1.7976931348623157e+308, fVec1[1] - fTemp4));
+			output0[i0] = static_cast<float>(fTemp4 + fRec1[0]);
 			iVec0[1] = iVec0[0];
-			iRec1[1] = iRec1[0];
-			fRec0[1] = fRec0[0];
+			iRec0[1] = iRec0[0];
+			fVec1[1] = fVec1[0];
+			fRec1[1] = fRec1[0];
 		}
 	}
 
@@ -215,42 +238,42 @@ public:
 	};
 
 	inline void setParameters([[maybe_unused]] const Parameters& parameters) {
-		fVslider1 = parameters.attack;
-		fVslider2 = parameters.decay;
-		fVslider3 = parameters.sustain;
-		fVslider0 = parameters.release;
+		fVslider0 = parameters.attack;
+		fVslider3 = parameters.decay;
+		fVslider1 = parameters.sustain;
+		fVslider2 = parameters.release;
 	}
 
 	inline Parameters getParameters() {
 		Parameters parameters;
-		parameters.attack = fVslider1;
-		parameters.decay = fVslider2;
-		parameters.sustain = fVslider3;
-		parameters.release = fVslider0;
+		parameters.attack = fVslider0;
+		parameters.decay = fVslider3;
+		parameters.sustain = fVslider1;
+		parameters.release = fVslider2;
 		return parameters;
 	}
 
 	inline void iterateParameters([[maybe_unused]] std::function<void(const char*, float*, float)> callback) override {
-		callback("attack", &fVslider1, 0.01f);
-		callback("decay", &fVslider2, 0.05f);
-		callback("sustain", &fVslider3, 0.8f);
-		callback("release", &fVslider0, 0.03f);
+		callback("attack", &fVslider0, 0.01f);
+		callback("decay", &fVslider3, 0.05f);
+		callback("sustain", &fVslider1, 0.8f);
+		callback("release", &fVslider2, 0.03f);
 	}
 
-	inline bool editAttack() { return OtAudioUi::knob("Attack", &fVslider1, 0.0f, 10.0f, "%.3fs", true); }
-	inline bool editDecay() { return OtAudioUi::knob("Decay", &fVslider2, 0.0f, 10.0f, "%.3fs", true); }
-	inline bool editSustain() { return OtAudioUi::knob("Sustain", &fVslider3, 0.0f, 1.0f, "%.2f", false); }
-	inline bool editRelease() { return OtAudioUi::knob("Release", &fVslider0, 0.0f, 10.0f, "%.3fs", true); }
+	inline bool editAttack() { return OtAudioUi::knob("Attack", &fVslider0, 0.0f, 10.0f, "%.3fs", true); }
+	inline bool editDecay() { return OtAudioUi::knob("Decay", &fVslider3, 0.0f, 10.0f, "%.3fs", true); }
+	inline bool editSustain() { return OtAudioUi::knob("Sustain", &fVslider1, 0.0f, 1.0f, "%.2f", false); }
+	inline bool editRelease() { return OtAudioUi::knob("Release", &fVslider2, 0.0f, 10.0f, "%.3fs", true); }
 
-	inline void setAttack(float value) { fVslider1 = value; }
-	inline void setDecay(float value) { fVslider2 = value; }
-	inline void setSustain(float value) { fVslider3 = value; }
-	inline void setRelease(float value) { fVslider0 = value; }
+	inline void setAttack(float value) { fVslider0 = value; }
+	inline void setDecay(float value) { fVslider3 = value; }
+	inline void setSustain(float value) { fVslider1 = value; }
+	inline void setRelease(float value) { fVslider2 = value; }
 
-	inline float getAttack() { return fVslider1; }
-	inline float getDecay() { return fVslider2; }
-	inline float getSustain() { return fVslider3; }
-	inline float getRelease() { return fVslider0; }
+	inline float getAttack() { return fVslider0; }
+	inline float getDecay() { return fVslider3; }
+	inline float getSustain() { return fVslider1; }
+	inline float getRelease() { return fVslider2; }
 
 private:
 	bool initialized = false;
