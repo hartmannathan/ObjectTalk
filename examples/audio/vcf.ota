@@ -5,6 +5,7 @@
 			"inputs": [],
 			"midiFile": "",
 			"midiSource": 0,
+			"on": true,
 			"outputs": [
 				{
 					"id": 1379049057,
@@ -38,6 +39,7 @@
 					"type": "frequency"
 				}
 			],
+			"on": true,
 			"outputs": [
 				{
 					"attenuation": 1.0,
@@ -63,6 +65,7 @@
 					"type": "control"
 				}
 			],
+			"on": true,
 			"outputs": [
 				{
 					"id": 3111468910,
@@ -81,6 +84,7 @@
 			"frequency": 2.0,
 			"id": 3244187191,
 			"inputs": [],
+			"on": true,
 			"outputs": [
 				{
 					"id": 507672911,
@@ -90,7 +94,7 @@
 			],
 			"title": "LFO",
 			"type": "LFO",
-			"waveForm": 5.0,
+			"waveForm": 2.0,
 			"x": 734.0,
 			"y": 553.0
 		},
@@ -109,6 +113,7 @@
 					"type": "control"
 				}
 			],
+			"on": true,
 			"outputs": [
 				{
 					"attenuation": 1.0,
@@ -133,6 +138,7 @@
 					"type": "control"
 				}
 			],
+			"on": true,
 			"outputs": [
 				{
 					"id": 655921502,
@@ -169,6 +175,7 @@
 					"type": "control"
 				}
 			],
+			"on": true,
 			"outputs": [
 				{
 					"id": 1734700177,
@@ -192,6 +199,7 @@
 				}
 			],
 			"leftDelayTime": 15.0,
+			"on": true,
 			"outputs": [
 				{
 					"id": 1492965834,
@@ -215,6 +223,7 @@
 					"type": "stereo"
 				}
 			],
+			"on": true,
 			"outputs": [],
 			"title": "Speaker Out",
 			"type": "Speaker Out",
@@ -230,6 +239,7 @@
 					"type": "mono"
 				}
 			],
+			"on": true,
 			"outputs": [],
 			"title": "Oscilloscope",
 			"type": "Oscilloscope",
@@ -280,11 +290,6 @@
 			"to": 1985158508
 		},
 		{
-			"from": 507672911,
-			"id": 2087431935,
-			"to": 533453183
-		},
-		{
 			"from": 655921502,
 			"id": 2845940279,
 			"to": 233696235
@@ -293,6 +298,11 @@
 			"from": 1730799600,
 			"id": 3368754003,
 			"to": 1592201892
+		},
+		{
+			"from": 507672911,
+			"id": 2087431935,
+			"to": 533453183
 		}
 	]
 }
