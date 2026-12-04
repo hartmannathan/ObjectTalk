@@ -11,16 +11,16 @@
 
 #include "OtCircuitFactory.h"
 #include "OtFaust.h"
-#include "OtReverb.h"
+#include "OtSpringReverb.h"
 
 
 //
 //	OtReverbCircuit
 //
 
-class OtReverbCircuit : public OtFaustEffectMono<OtReverb> {
+class OtReverbCircuit : public OtFaustEffectMono<OtSpringReverb> {
 public:
-	static constexpr const char* circuitName = "Reverb";
+	static constexpr const char* circuitName = "Spring Reverb";
 	static constexpr OtCircuitClass::Category circuitCategory = OtCircuitClass::Category::effect;
 };
 

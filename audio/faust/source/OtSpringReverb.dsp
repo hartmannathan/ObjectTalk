@@ -5,12 +5,12 @@
 //	For a copy, see <https://opensource.org/licenses/MIT>.
 
 declare name "Spring Reverb";
-declare category "Reverb";
+declare category "Spring Reverb";
 declare license "MIT";
 
 import("stdfaust.lib");
 
-process = hgroup("Reverb", re.springreverb(dwell, blend, 0.5, tension, 2) with {
+process = hgroup("Spring Reverb", re.springreverb(dwell, blend, 0.5, tension, 2) with {
 	dwell = vslider("[0]Dwell[style:knob]", 0.2, 0, 1, 0.01) : si.smoo;
 	tension = vslider("[1]Tension[style:knob]", 0, 0, 1, 0.01) : si.smoo;
 	blend = vslider("[2]Blend[style:knob]", 0.5, 0, 1, 0.01) : si.smoo;

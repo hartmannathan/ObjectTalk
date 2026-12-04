@@ -139,8 +139,8 @@
 				}
 			],
 			"tension": 0.0,
-			"title": "Reverb",
-			"type": "Reverb",
+			"title": "Spring Reverb",
+			"type": "Spring Reverb",
 			"x": 720.0,
 			"y": 581.0
 		},
