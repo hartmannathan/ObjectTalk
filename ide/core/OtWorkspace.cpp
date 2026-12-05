@@ -290,7 +290,9 @@ void OtWorkspace::newFile(const std::string& extension) {
 //
 
 void OtWorkspace::openFile() {
-	FileSelector::Instance().OpenFile();
+	auto& selector = FileSelector::Instance();
+	selector.SetExtensionFilter("");
+	selector.OpenFile();
 	state = State::openFile;
 }
 
@@ -343,7 +345,9 @@ void OtWorkspace::saveFile() {
 //
 
 void OtWorkspace::saveAsFile() {
-	FileSelector::Instance().SaveAs();
+	auto& selector = FileSelector::Instance();
+	selector.SetExtensionFilter("");
+	selector.SaveAs();
 	state = State::saveFileAs;
 }
 
