@@ -1,0 +1,245 @@
+{
+	"circuits": [
+		{
+			"id": 1315334498,
+			"inputs": [],
+			"midiFile": "assets/freude.mid",
+			"midiSource": 0,
+			"on": true,
+			"outputs": [
+				{
+					"id": 608218665,
+					"name": "MIDI",
+					"type": "midi"
+				},
+				{
+					"id": 3935145354,
+					"name": "Freq",
+					"type": "frequency"
+				},
+				{
+					"id": 2895604225,
+					"name": "Gate",
+					"type": "control"
+				}
+			],
+			"title": "MIDI Input",
+			"type": "MIDI Input",
+			"x": 17.0,
+			"y": 315.0
+		},
+		{
+			"attack": 0.10000000149011612,
+			"decay": 0.800000011920929,
+			"id": 3801042963,
+			"inputs": [
+				{
+					"id": 2235339939,
+					"name": "Trigger",
+					"type": "control"
+				}
+			],
+			"on": true,
+			"outputs": [
+				{
+					"id": 3111468910,
+					"name": "Output",
+					"type": "control"
+				}
+			],
+			"release": 1.8029999732971191,
+			"sustain": 0.6700000166893005,
+			"title": "Envelope",
+			"type": "Envelope",
+			"x": 351.0,
+			"y": 419.0
+		},
+		{
+			"fifteenth": 0.4399999976158142,
+			"flute": 0.4000000059604645,
+			"foundation": 0.800000011920929,
+			"frequency": 440.0,
+			"id": 4109010144,
+			"inputs": [
+				{
+					"id": 1839089477,
+					"name": "Freq",
+					"tuning": 0.0,
+					"type": "frequency"
+				}
+			],
+			"nasard": 0.20000000298023224,
+			"on": true,
+			"outputs": [
+				{
+					"attenuation": 1.0,
+					"id": 362007893,
+					"name": "Output",
+					"type": "mono"
+				}
+			],
+			"principal": 0.5799999833106995,
+			"tierce": 0.15000000596046448,
+			"title": "Organ",
+			"type": "Organ",
+			"x": 322.0,
+			"y": 50.0
+		},
+		{
+			"id": 3569591617,
+			"inputs": [
+				{
+					"id": 1337454414,
+					"name": "Input",
+					"type": "mono"
+				},
+				{
+					"attenuation": 1.0,
+					"id": 2718563792,
+					"name": "CV",
+					"type": "control"
+				}
+			],
+			"on": true,
+			"outputs": [
+				{
+					"attenuation": 0.5400000214576721,
+					"id": 470986240,
+					"name": "Output",
+					"type": "mono"
+				}
+			],
+			"title": "VCA",
+			"type": "VCA",
+			"x": 723.0,
+			"y": 368.0
+		},
+		{
+			"id": 1460307938,
+			"inputs": [
+				{
+					"id": 3978828348,
+					"name": "Input",
+					"type": "mono"
+				}
+			],
+			"leftDelayTime": 0.0,
+			"on": true,
+			"outputs": [
+				{
+					"id": 1492965834,
+					"name": "Output",
+					"type": "stereo"
+				}
+			],
+			"panLevel": 0.0,
+			"rightDelayTime": 0.0,
+			"title": "Mono to Stereo",
+			"type": "Mono to Stereo",
+			"x": 891.0,
+			"y": 234.0
+		},
+		{
+			"amount": 0.6499999761581421,
+			"damping": 0.5099999904632568,
+			"id": 1123949916,
+			"inputs": [
+				{
+					"id": 1744609566,
+					"name": "Input",
+					"type": "stereo"
+				}
+			],
+			"on": true,
+			"outputs": [
+				{
+					"id": 972484861,
+					"name": "Output",
+					"type": "stereo"
+				}
+			],
+			"size": 0.8899999856948853,
+			"spread": 0.7699999809265137,
+			"title": "Freeverb",
+			"type": "Freeverb",
+			"x": 1161.0,
+			"y": 100.0
+		},
+		{
+			"id": 278093283,
+			"inputs": [
+				{
+					"id": 248961618,
+					"name": "Input",
+					"type": "stereo"
+				}
+			],
+			"on": true,
+			"outputs": [],
+			"title": "Speaker Out",
+			"type": "Speaker Out",
+			"x": 1259.0,
+			"y": 13.0
+		},
+		{
+			"id": 114885135,
+			"inputs": [
+				{
+					"attenuation": 1.0,
+					"id": 714871578,
+					"name": "Input",
+					"type": "mono"
+				}
+			],
+			"on": true,
+			"outputs": [],
+			"title": "Spectrum Analyzer",
+			"type": "Spectrum Analyzer",
+			"x": 891.0,
+			"y": 516.0
+		}
+	],
+	"metadata": {},
+	"wires": [
+		{
+			"from": 2895604225,
+			"id": 3790351241,
+			"to": 2235339939
+		},
+		{
+			"from": 3111468910,
+			"id": 516761903,
+			"to": 2718563792
+		},
+		{
+			"from": 470986240,
+			"id": 2098922714,
+			"to": 714871578
+		},
+		{
+			"from": 470986240,
+			"id": 3253063295,
+			"to": 3978828348
+		},
+		{
+			"from": 1492965834,
+			"id": 2678855197,
+			"to": 1744609566
+		},
+		{
+			"from": 972484861,
+			"id": 3880590529,
+			"to": 248961618
+		},
+		{
+			"from": 3935145354,
+			"id": 2064136720,
+			"to": 1839089477
+		},
+		{
+			"from": 362007893,
+			"id": 187476726,
+			"to": 1337454414
+		}
+	]
+}

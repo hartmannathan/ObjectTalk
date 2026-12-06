@@ -16,7 +16,7 @@ p3 = hslider("[03]Third[style:knob]", 1, 0, 1, 0.01);
 p5 = hslider("[04]Fifth[style:knob]", 1, 0, 1, 0.01);
 p8 = hslider("[05]Eighth[style:knob]", 1, 0, 1, 0.01);
 
-organ(freq) =
+organ(freq) = (
 	os.osc(freq) * p0 +
 	os.osc(freq * 2) * p8 +
 	os.osc(freq * 0.5) * psub * 0.5 +
@@ -28,6 +28,7 @@ organ(freq) =
 	os.osc(freq * 8) * p8 * 0.6 +
 	os.osc(freq * 10) * p3 * 0.2 +
 	os.osc(freq * 12) * p5 * 0.1 +
-	os.osc(freq * 16) * p8 * 0.4;
+	os.osc(freq * 16) * p8 * 0.4
+) / 5;
 
-process(freq) = hgroup("Organ", organ(freq));
+process(freq) = hgroup("Church Organ", organ(freq));

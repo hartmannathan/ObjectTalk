@@ -70,7 +70,7 @@
 			"on": true,
 			"outputs": [
 				{
-					"attenuation": 0.550000011920929,
+					"attenuation": 1.0,
 					"id": 2012098440,
 					"name": "Output",
 					"type": "mono"
@@ -158,7 +158,7 @@
 				}
 			],
 			"size": 1.0,
-			"spread": 0.7699999809265137,
+			"spread": 0.7900000214576721,
 			"title": "Freeverb",
 			"type": "Freeverb",
 			"x": 1161.0,

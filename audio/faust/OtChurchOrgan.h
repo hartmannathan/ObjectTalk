@@ -278,7 +278,7 @@ public:
 			fRec11[0] = fTemp12 - std::floor(fTemp12);
 			double fTemp13 = ((iTemp0) ? 0.0 : fConst12 * fTemp1 + fRec12[1]);
 			fRec12[0] = fTemp13 - std::floor(fTemp13);
-			output0[i0] = static_cast<float>(fSlow0 * (ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec1[0]), 65535))] + 0.8 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec2[0]), 65535))] + 0.6 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec3[0]), 65535))] + 0.4 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec4[0]), 65535))]) + fSlow1 * (0.3 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec5[0]), 65535))] + 0.9 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec6[0]), 65535))] + 0.6 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec7[0]), 65535))] + 0.1 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec8[0]), 65535))]) + fSlow2 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec9[0]), 65535))] + fSlow3 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec10[0]), 65535))] + fSlow4 * (0.7 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec11[0]), 65535))] + 0.2 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec12[0]), 65535))]));
+			output0[i0] = static_cast<float>(0.2 * (fSlow0 * (ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec1[0]), 65535))] + 0.8 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec2[0]), 65535))] + 0.6 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec3[0]), 65535))] + 0.4 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec4[0]), 65535))]) + fSlow1 * (0.3 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec5[0]), 65535))] + 0.9 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec6[0]), 65535))] + 0.6 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec7[0]), 65535))] + 0.1 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec8[0]), 65535))]) + fSlow2 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec9[0]), 65535))] + fSlow3 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec10[0]), 65535))] + fSlow4 * (0.7 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec11[0]), 65535))] + 0.2 * ftbl0OtChurchOrganSIG0[std::max<int>(0, std::min<int>(static_cast<int>(65536.0 * fRec12[0]), 65535))])));
 			iVec1[1] = iVec1[0];
 			fRec1[1] = fRec1[0];
 			fRec2[1] = fRec2[0];
@@ -327,7 +327,7 @@ public:
 
 		bool changed = false;
 		ImGui::BeginGroup();
-		ImGui::PushID("Organ");
+		ImGui::PushID("Church Organ");
 		changed |= editRoot();
 		ImGui::SameLine();
 		changed |= editSub();
