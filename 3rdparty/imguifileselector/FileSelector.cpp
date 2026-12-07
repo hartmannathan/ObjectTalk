@@ -123,7 +123,12 @@ bool FileSelector::SaveAs(const std::filesystem::path& defaultPath, std::functio
 				saveAsString.clear();
 
 			} else {
-				nextPath = defaultPath.parent_path();
+				auto parentPath = defaultPath.parent_path();
+
+				if (!parentPath.empty()) {
+					nextPath = parentPath;
+				}
+
 				saveAsString = pathToString(defaultPath.filename());
 			}
 
