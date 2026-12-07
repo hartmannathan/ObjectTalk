@@ -195,12 +195,11 @@ struct TextEditorLua {
 	*/
 	}
 
-	static const TextEditor::Language* getDefinition() {
+	static TextEditor::Language* getDefinition() {
 		static bool initialized = false;
 		static TextEditor::Language language;
 
 		if (!initialized) {
-			language.name = "Lua";
 			language.singleLineComment = "--";
 			language.commentLevelStart = commentLevelStart;
 			language.commentLevelEnd = commentLevelEnd;

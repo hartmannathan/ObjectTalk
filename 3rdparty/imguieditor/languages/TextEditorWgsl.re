@@ -45,12 +45,11 @@ struct TextEditorWgsl {
 	*/
 	}
 
-	static const TextEditor::Language* getDefinition() {
+	static TextEditor::Language* getDefinition() {
 		static bool initialized = false;
 		static TextEditor::Language language;
 
 		if (!initialized) {
-			language.name = "WGSL";
 			language.caseSensitive = true;
 			language.singleLineComment = "//";
 			language.commentStart = "/*";

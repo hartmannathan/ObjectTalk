@@ -43,12 +43,11 @@ struct TextEditorGlsl {
 	*/
 	}
 
-	static const TextEditor::Language* getDefinition() {
+	static TextEditor::Language* getDefinition() {
 		static bool initialized = false;
 		static TextEditor::Language language;
 
 		if (!initialized) {
-			language.name = "GLSL";
 			language.preprocess = '#';
 			language.singleLineComment = "//";
 			language.commentStart = "/*";

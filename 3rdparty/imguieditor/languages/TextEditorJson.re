@@ -81,12 +81,11 @@ struct TextEditorJson {
 	*/
 	}
 
-	static const TextEditor::Language* getDefinition() {
+	static TextEditor::Language* getDefinition() {
 		static bool initialized = false;
 		static TextEditor::Language language;
 
 		if (!initialized) {
-			language.name = "JSON";
 
 			static const char* const keywords[] = {
 				"false", "null", "true"

@@ -87,12 +87,11 @@ struct TextEditorCs {
 	*/
 	}
 
-	static const TextEditor::Language* getDefinition() {
+	static TextEditor::Language* getDefinition() {
 		static bool initialized = false;
 		static TextEditor::Language language;
 
 		if (!initialized) {
-			language.name = "C#";
 			language.preprocess = '#';
 			language.singleLineComment = "//";
 			language.commentStart = "/*";
