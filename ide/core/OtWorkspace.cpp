@@ -24,13 +24,10 @@
 #include "OtPath.h"
 #include "OtUi.h"
 
-#include "OtJsonEditor.h"
-#include "OtMarkdownEditor.h"
 #include "OtNodesEditor.h"
 #include "OtObjectTalkEditor.h"
 #include "OtAudioEditor.h"
 #include "OtSceneEditor.h"
-#include "OtTxtEditor.h"
 #include "OtWorkspace.h"
 
 
@@ -40,13 +37,10 @@
 
 OtWorkspace::OtWorkspace() {
 	// register editor types
-	registerEditorType<OtJsonEditor>();
-	registerEditorType<OtMarkdownEditor>();
-	registerEditorType<OtNodesEditor>();
 	registerEditorType<OtObjectTalkEditor>();
 	registerEditorType<OtAudioEditor>();
+	registerEditorType<OtNodesEditor>();
 	registerEditorType<OtSceneEditor>();
-	registerEditorType<OtTxtEditor>();
 }
 
 
@@ -255,8 +249,19 @@ void OtWorkspace::newFile() {
 //	OtWorkspace::createEditor
 //
 
-std::shared_ptr<OtEditor> OtWorkspace::createEditor(const std::string &extension) {
-	return editorTypes.contains(extension) ? editorTypes[extension]() : nullptr;
+std::shared_ptr<OtEditor> OtWorkspace::createEditor(const std::string& extension) {
+	if (editorTypes.contains(extension)) {
+		return editorTypes[extension]();
+
+	} else {
+		auto language = TextEditor::LookupLanguageByExtension(extension);
+
+		if (language != nullptr) {
+			return std::make_shared<OtTextEditor>(extension);
+		}
+
+		return nullptr;
+	}
 }
 
 
@@ -731,9 +736,23 @@ void OtWorkspace::renderNewFileType() {
 		if (ImGui::Button("Scene", ImVec2(buttonWidth, 0.0f))) { newFile(".ots"); ImGui::CloseCurrentPopup(); } ImGui::SameLine();
 		if (ImGui::Button("Nodes", ImVec2(buttonWidth, 0.0f))) { newFile(".otn"); ImGui::CloseCurrentPopup(); }
 
-		if (ImGui::Button("Text", ImVec2(buttonWidth, 0.0f))) { newFile(".txt"); ImGui::CloseCurrentPopup(); } ImGui::SameLine();
-		if (ImGui::Button("JSON", ImVec2(buttonWidth, 0.0f))) { newFile(".json"); ImGui::CloseCurrentPopup(); } ImGui::SameLine();
-		if (ImGui::Button("Markdown", ImVec2(buttonWidth, 0.0f))) { newFile(".md"); ImGui::CloseCurrentPopup(); }
+		auto left = ImGui::GetCursorScreenPos().x;
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted("Other: ");
+		ImGui::SameLine();
+		auto width = left + buttonWidth * 2.0f + ImGui::GetStyle().ItemSpacing.x - ImGui::GetCursorScreenPos().x;
+		ImGui::SetNextItemWidth(width);
+
+		if (ImGui::BeginCombo("##LanguageSelector", nullptr)) {
+			for (auto name : TextEditor::GetRegisteredLanguages()) {
+				if (ImGui::Selectable(name.c_str())) {
+					auto language = TextEditor::LookupLanguage(name);
+					newFile(language->extensions[0]);
+				}
+			}
+
+			ImGui::EndCombo();
+		}
 
 		ImGui::Spacing();
 		ImGui::Separator();

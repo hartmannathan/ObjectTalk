@@ -27,6 +27,29 @@ OtTextEditor::OtTextEditor() {
 	diff.SetSideBySideMode(true);
 }
 
+OtTextEditor::OtTextEditor(const std::string& extension) {
+	auto language = TextEditor::LookupLanguageByExtension(extension);
+
+	editor.SetLanguage(language);
+	editor.SetShowMiniMapEnabled(true);
+	editor.SetLineFoldingEnabled(true);
+
+	diff.SetLanguage(language);
+	diff.SetSideBySideMode(true);
+
+	editor.SetFocus();
+}
+
+
+//
+//	OtTextEditor::getExtension
+//
+
+std::string OtTextEditor::getExtension() {
+	auto language = editor.GetLanguage();
+	return language && language->extensions.size() ? language->extensions[0] : "";
+}
+
 
 //
 //	OtTextEditor::clear

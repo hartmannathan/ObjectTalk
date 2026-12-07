@@ -27,11 +27,13 @@
 
 class OtTextEditor : public OtEditor {
 public:
-	// constructor
+	// constructors
 	OtTextEditor();
+	OtTextEditor(const std::string& extension);
 
 	// get editor status
 	inline bool isDirty() override { return editor.GetUndoIndex() != version; }
+	std::string getExtension() override;
 
 	// render the parts
 	bool renderMenus() override;

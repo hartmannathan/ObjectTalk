@@ -151,7 +151,6 @@ private:
 
 	// workspace layout parameters
 	void determinePanelHeights();
-	void determinePanelWidths();
 	float contentsHeight = -1.0f;
 	float contentsMinHeight;
 	float contentsMaxHeight;

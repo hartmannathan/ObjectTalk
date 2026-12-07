@@ -102,6 +102,7 @@ TextEditor::Language* OtObjectTalkLanguage::getDefinition() {
 
 		// set ObjectTalk unique features
 		language.name = "ObjectTalk";
+		language.extensions = {".ot"};
 		language.preprocess = 0;
 		language.singleLineCommentAlt = "#";
 		language.hasSingleQuotedStrings = false;
