@@ -300,7 +300,7 @@ void TextEditor::renderActiveBracketBackground() {
 		// render active bracket pair
 		const auto active = bracketeer.getEnclosingBrackets(cursors.getMain().getInteractiveEnd());
 
-		if (active != bracketeer.end() && active->visible) {
+		if (active != bracketeer.end()) {
 			if (document[active->start.line].foldingState != FoldingState::hidden) {
 				const auto startVis = docPos2VisPos(active->start);
 
@@ -446,8 +446,7 @@ void TextEditor::renderMatchingBracketLines() {
 
 		// render bracket pair lines
 		for (auto bracket = bracketeer.begin(); bracket < bracketeer.end(); bracket++) {
-			if (bracket->visible &&
-				document[bracket->start.line].foldingState != FoldingState::folded &&
+			if (document[bracket->start.line].foldingState != FoldingState::folded &&
 				document[bracket->start.line].foldingState != FoldingState::hidden) {
 
 				const auto startVisPos = docPos2VisPos(bracket->start);

@@ -69,7 +69,7 @@ void TextEditor::Bracketeer::update(const Config& config, Document& document) {
 				if (isBracketCandidate(glyph) && CodePoint::isBracketOpener(glyph.codepoint)) {
 					// start a new level
 					levels.emplace_back(size());
-					emplace_back(glyph.codepoint, DocPos(line, index), static_cast<ImWchar>(0), DocPos(0, 0), level, true);
+					emplace_back(glyph.codepoint, DocPos(line, index), static_cast<ImWchar>(0), DocPos(0, 0), level);
 					glyph.color = bracketColors[level % 3];
 					level++;
 
@@ -108,39 +108,6 @@ void TextEditor::Bracketeer::update(const Config& config, Document& document) {
 				document[start.line][start.index].color = Color::matchingBracketError;
 				erase(begin() + *i);
 			}
-		}
-
-		// process invisible blocks for languages that are indentation based
-		if (language && language->indentationForBlocks) {
-			for (size_t i = 0; i < document.size(); i++) {
-				if (document[i].size()) {
-					const auto currentIndent = document[i].indent;
-					auto endLine = i;
-					auto done = false;
-
-					for (size_t j = i + 1; j < document.size() && !done; j++) {
-						if (document[j].size()) {
-							const auto nextIndent = document[j].indent;
-
-							if (nextIndent > currentIndent) {
-								endLine = j;
-
-							} else {
-								done = true;
-							}
-						}
-					}
-
-					if (endLine > i) {
-						emplace_back(DocPos(i, 0), DocPos(endLine, document[endLine].size()));
-					}
-				}
-			}
-
-			// sort visible and invisible blocks by block start
-			std::sort(begin(), end(), [](const BracketPair& a, const BracketPair& b) {
-				return a.start < b.start;
-			});
 		}
 
 		updated = previous != *this;

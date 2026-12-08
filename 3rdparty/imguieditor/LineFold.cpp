@@ -46,19 +46,21 @@ bool TextEditor::LineFold::update(const Config& config, Document& document, cons
 
 	// (re)build list of folding opportunities (if feature is on and updates have occurred)
 	if (lineFolding && updated) {
-		std::unordered_set<size_t> previouslyFolded;
 		clear();
+		processBrackets(bracketeer);
+		processIndentation(document, config.language);
+		processComments(document);
 
-		for (auto& bracketPair : bracketeer) {
-			// brackets must at least be one line apart
-			if (bracketPair.end.line - bracketPair.start.line >= 1) {
-				// we preserve old folding state
-				if (document[bracketPair.start.line].foldingState == FoldingState::folded) {
-					previouslyFolded.insert(bracketPair.start.line);
-				}
+		std::sort(begin(), end(), [](const Fold& lhs, const Fold& rhs) {
+			return lhs.start < rhs.start;
+		});
 
-				// add to list
-				emplace_back(bracketPair.start.line, bracketPair.end.line);
+		// try to preserve old folding state
+		std::unordered_set<size_t> previouslyFolded;
+
+		for (const auto& fold : *this) {
+			if (document[fold.start].foldingState == FoldingState::folded) {
+				previouslyFolded.insert(fold.start);
 			}
 		}
 
@@ -169,6 +171,112 @@ void TextEditor::LineFold::unfoldAll(Document& document) {
 		if (document[fold.start].foldingState == FoldingState::folded) {
 			document[fold.start].foldingState = FoldingState::foldable;
 			forceUpdate = true;
+		}
+	}
+}
+
+
+//
+//	TextEditor::LineFold::processBrackets
+//
+
+void TextEditor::LineFold::processBrackets(const Bracketeer& bracketeer) {
+	for (auto& bracketPair : bracketeer) {
+		// brackets must at least be one line apart
+		if (bracketPair.end.line - bracketPair.start.line >= 1) {
+			emplace_back(bracketPair.start.line, bracketPair.end.line);
+		}
+	}
+}
+
+
+//
+//	TextEditor::LineFold::processIndentation
+//
+
+void TextEditor::LineFold::processIndentation(const Document& document, const Language* language) {
+	// process blocks for languages that are indentation based
+	if (language && language->indentationForBlocks) {
+		for (size_t i = 0; i < document.size(); i++) {
+			if (document[i].size()) {
+				const auto currentIndent = document[i].indent;
+				auto endLine = i;
+				auto done = false;
+
+				for (size_t j = i + 1; j < document.size() && !done; j++) {
+					if (document[j].size()) {
+						const auto nextIndent = document[j].indent;
+
+						if (nextIndent > currentIndent) {
+							endLine = j;
+
+						} else {
+							done = true;
+						}
+					}
+				}
+
+				if (endLine > i) {
+					emplace_back(i, endLine);
+				}
+			}
+		}
+	}
+}
+
+
+//
+//	TextEditor::LineFold::processComments
+//
+
+void TextEditor::LineFold::processComments(const Document& document) {
+	static auto isDocumentationLine = [](const Line& line) {
+		auto result = false;
+
+		if (line.empty()) {
+			result = TextEditor::lineStateInComment(line.state);
+
+		} else {
+			auto i = line.begin();
+			auto end = line.end();
+
+			while (i < end && TextEditor::CodePoint::isWhiteSpace(i->codepoint)) {
+				i++;
+			}
+
+			if (i < end && i->color == TextEditor::Color::comment) {
+				while (i < end && i->color == TextEditor::Color::comment) {
+					i++;
+				}
+
+				if (i == end) {
+					result = true;
+				}
+			}
+		}
+
+		return result;
+	};
+
+	size_t i = 0;
+	size_t end = document.size();
+
+	while (i < end) {
+		if (isDocumentationLine(document[i])) {
+			auto j = i + 1;
+
+			while (j < end && isDocumentationLine(document[j])) {
+				j++;
+			}
+
+			if (j > i + 1) {
+				emplace_back(i, j);
+			}
+
+			i = j;
+
+		} else {
+			i++;
 		}
 	}
 }

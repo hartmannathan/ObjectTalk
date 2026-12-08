@@ -1874,17 +1874,14 @@ protected:
 
 	// overlay to manage details about bracketed text
 	struct BracketPair {
-		BracketPair(ImWchar startChar, DocPos start, ImWchar endChar, DocPos end, size_t level, bool visible) :
-			startChar(startChar), start(start), endChar(endChar), end(end), level(level), visible(visible) {}
-
-		BracketPair(DocPos start, DocPos end) : startChar(0), start(start), endChar(0), end(end), level(0), visible(false) {}
+		BracketPair(ImWchar startChar, DocPos start, ImWchar endChar, DocPos end, size_t level) :
+			startChar(startChar), start(start), endChar(endChar), end(end), level(level) {}
 
 		ImWchar startChar;
 		DocPos start;
 		ImWchar endChar;
 		DocPos end;
 		size_t level;
-		bool visible;
 
 		inline bool isAfter(DocPos location) const { return start > location; }
 		inline bool isAround(DocPos location) const { return start < location && end >= location; }
@@ -1892,8 +1889,7 @@ protected:
 		inline bool operator ==(const BracketPair& rhs) const { return start == rhs.start && end == rhs.end; }
 	};
 
-	// overlay for matching brackets (visible and invisible)
-	// invisible brackets are for languages who's blocks are indent based (e.g. Python)
+	// overlay for matching brackets
 	class Bracketeer : public std::vector<BracketPair> {
 	public:
 		// update state (if required)
@@ -1957,6 +1953,11 @@ protected:
 		bool lineFolding = false;
 		bool updated = false;
 		bool forceUpdate = true;
+
+		// utility functions
+		void processBrackets(const Bracketeer& bracketeer);
+		void processIndentation(const Document& document, const Language* language);
+		void processComments(const Document& document);
 	} lineFold;
 
 	// break lines when word wrap is active
