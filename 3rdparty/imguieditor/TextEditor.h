@@ -139,8 +139,10 @@ public:
 	inline bool IsSmoothScrollingEnabled() const { return config.smoothScrolling; }
 	inline void SetShowCurrentLineHighlightEnabled(bool value) { config.showCurrentLineHighlight = value; }
 	inline bool IsShowCurrentLineHighlightEnabled() const { return config.showCurrentLineHighlight; }
-	inline void SetShowMatchingBrackets(bool value) { config.showMatchingBrackets = value; if (!value) { config.lineFolding = false; } }
+	inline void SetShowMatchingBrackets(bool value) { config.showMatchingBrackets = value; }
 	inline bool IsShowingMatchingBrackets() const { return config.showMatchingBrackets; }
+	inline void SetShowCodeBlockLines(bool value) { config.showCodeBlockLines = value; }
+	inline bool IsShowingCodeBlockLines() const { return config.showCodeBlockLines; }
 	inline void SetCompletePairedGlyphs(bool value) { config.completePairedGlyphs = value; }
 	inline bool IsCompletingPairedGlyphs() const { return config.completePairedGlyphs; }
 	inline void SetLineFoldingEnabled(bool value) { config.lineFolding = value; if (value) { config.showMatchingBrackets = true; } }
@@ -813,6 +815,9 @@ public:
 		// maintained by the Colorizer and the Bracketeer overlays
 		Color color = Color::text;
 
+		// maintained by BlockMeister overlay
+		uint8_t blockMarker = 0;
+
 		// maintained by the TypeSetter overlay
 		BreakOption breakOption = BreakOption::undefined;
 		uint8_t columns = 1;
@@ -917,6 +922,9 @@ public:
 		// does the language use indentation for blocks (e.g Python)
 		bool indentationForBlocks = false;
 
+		// keyword pairs that mark start and end of a block (for languages that don't use brackets or indentation)
+		std::vector<std::pair<std::string, std::string>> blocks;
+
 		// set of keywords, declarations, identifiers used in the language (can be blank if language doesn't have these features)
 		// if language is not case sensitive, all entries should be in lower case
 
@@ -949,6 +957,11 @@ public:
 		// function to implement custom tokenizer (can be nullptr if language doesn't have this feature)
 		// if a token is found, function should return an iterator to the codepoint after the token and set the color
 		std::function<Iterator(Iterator start, Iterator end, Color& color)> customTokenizer;
+
+		// don't touch the following properties (they are for internal optimizations only)
+		std::unordered_map<std::string, uint8_t> blockMarker2Index;
+		std::unordered_map<uint8_t, std::string> blockIndex2Marker;
+		std::unordered_map<uint8_t, std::unordered_set<uint8_t>> blockStart2End;
 
 		// DEPRECATED in release 1.93.1:
 		//
@@ -989,7 +1002,6 @@ public:
 
 	// get sorted list of registered language names
 	static const std::vector<std::string> GetRegisteredLanguages();
-	static const std::vector<std::string> GetExtensionsByLanguage(const std::string& name);
 
 	// iterate through identifiers detected by the colorizer (based on current language)
 	inline void IterateIdentifiers(std::function<void(const std::string& identifier)> callback) const { document.iterateIdentifiers(callback); }
@@ -1268,6 +1280,7 @@ protected:
 		bool showScrollbarMiniMap = true;
 		bool showCurrentLineHighlight = true;
 		bool showMatchingBrackets = true;
+		bool showCodeBlockLines = true;
 		bool completePairedGlyphs = true;
 		bool lineFolding = false;
 		bool overwrite = false;
@@ -1865,7 +1878,10 @@ protected:
 
 		// set color for specified range of glyphs
 		static inline void setColor(Line::iterator start, Line::iterator end, Color color) {
-			while (start < end) (start++)->color = color;
+			while (start < end) {
+				start->blockMarker = 0;
+				(start++)->color = color;
+			}
 		}
 
 		// current state
@@ -1919,6 +1935,39 @@ protected:
 		bool updated = false;
 	} bracketeer;
 
+	// overlay for non-bracket code blocks
+	struct Block {
+		Block(uint8_t type, DocPos start, DocPos end, size_t level) : type(type), start(start), end(end), level(level) {}
+
+		uint8_t type; // zero os indentation block, other values are keyword based blocks
+		DocPos start; // expressed as start of keyword
+		DocPos end; // expressed as end of keyword
+		size_t level;
+
+		inline bool isAfter(DocPos location) const { return start > location; }
+		inline bool isAround(DocPos location) const { return start < location && end >= location; }
+
+		inline bool operator ==(const Block& rhs) const { return type == rhs.type && start == rhs.start && end == rhs.end; }
+	};
+
+	struct BlockMeister : public std::vector<Block> {
+		// update state (if required)
+		void update(const Config& config, Document& document);
+
+		// find relevant blocks
+		const_iterator getEnclosingBlock(DocPos location) const;
+		const_iterator getEnclosingBlock(DocPos first, DocPos last) const;
+		const_iterator getInnerBlock(DocPos first, DocPos last) const;
+
+		// see if block meister was updated this frame
+		inline bool isUpdated() const { return updated; }
+		inline void resetUpdated() { updated = false; }
+
+	private:
+		const Language* language = nullptr;
+		bool updated = false;
+	} blockMeister;
+
 	// captured a single line fold opportunity
 	struct Fold {
 		Fold() = default;
@@ -1931,7 +1980,7 @@ protected:
 	class LineFold : public std::vector<Fold> {
 	public:
 		// update state (if required)
-		bool update(const Config& config, Document& document, const Bracketeer& bracketeer);
+		bool update(const Config& config, Document& document, const Bracketeer& bracketeer, const BlockMeister& blockMeister);
 
 		// (un)fold line
 		void foldAroundLine(Document& document, size_t line);
@@ -1955,8 +2004,8 @@ protected:
 		bool forceUpdate = true;
 
 		// utility functions
-		void processBrackets(const Bracketeer& bracketeer);
-		void processIndentation(const Document& document, const Language* language);
+		void processBrackets(const Document& document, const Bracketeer& bracketeer);
+		void processBlocks(const Document& document, const BlockMeister& blockMeister);
 		void processComments(const Document& document);
 	} lineFold;
 
@@ -2150,7 +2199,7 @@ protected:
 	void renderActiveBracketBackground();
 	void renderSelections();
 	void renderTextMarkers();
-	void renderMatchingBracketLines();
+	void renderCodeBlockLines();
 	void renderSquiggles();
 	void renderText();
 	void renderCursorCarets();

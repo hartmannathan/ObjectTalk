@@ -232,6 +232,17 @@ struct TextEditorLua {
 			for (auto& keyword : keywords) { language.keywords.insert(keyword); }
 			for (auto& identifier : identifiers) { language.identifiers.insert(identifier); }
 
+			language.blocks.emplace_back("function", "end");
+			language.blocks.emplace_back("do", "end");
+			language.blocks.emplace_back("repeat", "until");
+			language.blocks.emplace_back("if", "elseif");
+			language.blocks.emplace_back("if", "else");
+			language.blocks.emplace_back("if", "end");
+			language.blocks.emplace_back("elseif", "elseif");
+			language.blocks.emplace_back("elseif", "else");
+			language.blocks.emplace_back("elseif", "end");
+			language.blocks.emplace_back("else", "end");
+
 			language.isPunctuation = TextEditorC::isPunctuation;
 			language.getIdentifier = TextEditorC::getIdentifier;
 			language.getNumber = getNumber;

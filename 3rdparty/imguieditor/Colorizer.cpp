@@ -92,7 +92,8 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 			if (glyph == start) {
 				// mark whitespaces
 				if (CodePoint::isWhiteSpace(glyph->codepoint)) {
-					(glyph++)->color = Color::whitespace;
+					setColor(glyph, glyph + 1, Color::whitespace);
+					glyph++;
 
 				// are we starting a multiline comment
 				} else if (language->commentStart.size() && matches(glyph, end, language->commentStart)) {
@@ -126,12 +127,14 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 				// are we starting a single quoted string
 				} else if (language->hasSingleQuotedStrings && glyph->codepoint == CodePoint::singleQuote) {
 					state = LineState::inSingleQuotedString;
-					(glyph++)->color = Color::string;
+					setColor(glyph, glyph + 1, Color::string);
+					glyph++;
 
 				// are we starting a double quoted string
 				} else if (language->hasDoubleQuotedStrings && glyph->codepoint == CodePoint::doubleQuote) {
 					state = LineState::inDoubleQuotedString;
-					(glyph++)->color = Color::string;
+					setColor(glyph, glyph + 1, Color::string);
+					glyph++;
 
 				// is this a preprocessor line
 				} else if (language->preprocess && !nonWhiteSpace && glyph->codepoint == language->preprocess) {
@@ -157,6 +160,7 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 					const auto size = tokenEnd - tokenStart;
 					std::string identifier;
 					color = Color::identifier;
+					uint8_t blockMarker = 0;
 
 					for (auto i = tokenStart; i < tokenEnd; i++) {
 						ImWchar codepoint = *i;
@@ -172,6 +176,10 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 					if (language->keywords.find(identifier) != language->keywords.end()) {
 						color = Color::keyword;
 
+						if (language->blockMarker2Index.find(identifier) != language->blockMarker2Index.end()) {
+							blockMarker = language->blockMarker2Index.at(identifier);
+						}
+
 					} else if (language->declarations.find(identifier) != language->declarations.end()) {
 						color = Color::declaration;
 
@@ -181,6 +189,11 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 
 					// colorize identifier and move on
 					setColor(glyph, glyph + size, color);
+
+					if (blockMarker) {
+						glyph->blockMarker = blockMarker;
+					}
+
 					glyph += size;
 
 				// do we have a number
@@ -197,11 +210,13 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 
 				// is this punctuation
 				} else if (language->isPunctuation && language->isPunctuation(glyph->codepoint)) {
-					(glyph++)->color = Color::punctuation;
+					setColor(glyph, glyph + 1, Color::punctuation);
+					glyph++;
 
 				} else {
 					// I guess we don't know what this codepoint is
-					(glyph++)->color = Color::text;
+					setColor(glyph, glyph + 1, Color::text);
+					glyph++;
 				}
 			}
 
@@ -247,7 +262,8 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 			}
 
 			if (glyph == start) {
-				(glyph++)->color = Color::comment;
+				setColor(glyph, glyph + 1, Color::comment);
+				glyph++;
 			}
 
 		} else if (lineStateInStringLevel(state)) {
@@ -265,21 +281,25 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 					state = LineState::inText;
 
 				} else {
-					(glyph++)->color = Color::string;
+					setColor(glyph, glyph + 1, Color::string);
+					glyph++;
 				}
 
 			} else {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 			}
 
 		} else if (state == LineState::inOtherString) {
 			// stay in otherString state until we see the end sequence
 			// skip escaped characters
 			if (glyph->codepoint == language->stringEscape) {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 
 				if (glyph < end) {
-					(glyph++)->color = Color::string;
+					setColor(glyph, glyph + 1, Color::string);
+					glyph++;
 				}
 
 			} else if (matches(glyph, end, language->otherStringEnd)) {
@@ -289,17 +309,20 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 				state = LineState::inText;
 
 			} else {
-				(glyph++)->color = Color::string;
-			}
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
+ 			}
 
 		} else if (state == LineState::inOtherStringAlt) {
 			// stay in otherStringAlt state until we see the end sequence
 			// skip escaped characters
 			if (glyph->codepoint == language->stringEscape) {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 
 				if (glyph < end) {
-					(glyph++)->color = Color::string;
+					setColor(glyph, glyph + 1, Color::string);
+					glyph++;
 				}
 
 			} else if (matches(glyph, end, language->otherStringAltEnd)) {
@@ -309,43 +332,52 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 				state = LineState::inText;
 
 			} else {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 			}
 
 		} else if (state == LineState::inSingleQuotedString) {
 			// stay in single quote state until we see an end
 			// skip escaped characters
 			if (glyph->codepoint == language->stringEscape) {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 
 				if (glyph < end) {
-					(glyph++)->color = Color::string;
+					setColor(glyph, glyph + 1, Color::string);
+					glyph++;
 				}
 
 			} else if (glyph->codepoint == CodePoint::singleQuote) {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 				state = LineState::inText;
 
 			} else {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 			}
 
 		} else if (state == LineState::inDoubleQuotedString) {
 			// stay in double quote state until we see an end
 			// skip escaped characters
 			if (glyph->codepoint == language->stringEscape) {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 
 				if (glyph < end) {
-					(glyph++)->color = Color::string;
+					setColor(glyph, glyph + 1, Color::string);
+					glyph++;
 				}
 
 			} else if (glyph->codepoint == CodePoint::doubleQuote) {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 				state = LineState::inText;
 
 			} else {
-				(glyph++)->color = Color::string;
+				setColor(glyph, glyph + 1, Color::string);
+				glyph++;
 			}
 		}
 	}

@@ -189,7 +189,7 @@ bool TextEditor::render(const char* title, const ImVec2& size, ImGuiChildFlags c
 		renderActiveBracketBackground();
 		renderSelections();
 		renderTextMarkers();
-		renderMatchingBracketLines();
+		renderCodeBlockLines();
 		renderSquiggles();
 		renderText();
 		renderCursorCarets();
@@ -437,11 +437,11 @@ void TextEditor::renderTextMarkers() {
 
 
 //
-//	TextEditor::renderMatchingBracketLines
+//	TextEditor::renderCodeBlockLines
 //
 
-void TextEditor::renderMatchingBracketLines() {
-	if (config.showMatchingBrackets && bracketeer.size()) {
+void TextEditor::renderCodeBlockLines() {
+	if (config.showCodeBlockLines && bracketeer.size()) {
 		const auto active = bracketeer.getEnclosingBrackets(cursors.getMain().getInteractiveEnd());
 
 		// render bracket pair lines
@@ -467,7 +467,35 @@ void TextEditor::renderMatchingBracketLines() {
 			}
 		}
 	}
+
+	if (config.showCodeBlockLines && blockMeister.size()) {
+		const auto active = blockMeister.getEnclosingBlock(cursors.getMain().getInteractiveEnd());
+
+		// render block lines
+		for (auto block = blockMeister.begin(); block < blockMeister.end(); block++) {
+			if (document[block->start.line].foldingState != FoldingState::folded &&
+				document[block->start.line].foldingState != FoldingState::hidden) {
+
+				const auto startVisPos = docPos2VisPos(block->start);
+				const auto endVisPos = docPos2VisPos(block->end);
+
+				if (startVisPos.row <= lastVisibleRow &&
+					endVisPos.row >= firstVisibleRow &&
+					endVisPos.row - startVisPos.row > 1) {
+
+					const auto column = std::min(startVisPos.column, endVisPos.column);
+					const auto lineX = cursorScreenPos.x + textLeftOffset + column * glyphSize.x;
+					const auto startY = cursorScreenPos.y + std::max(startVisPos.row + 1, firstVisibleRow) * glyphSize.y;
+					const auto endY = cursorScreenPos.y + std::min(endVisPos.row + (block->type == 0 ? 1 : 0), lastVisibleRow) * glyphSize.y;
+
+					const auto color = palette.get(block == active ? Color::matchingBracketActive : Color::whitespace);
+					drawList->AddLine(ImVec2(lineX, startY), ImVec2(lineX, endY), color);
+				}
+			}
+		}
+	}
 }
+
 
 //
 //	renderSquiggle
@@ -1163,7 +1191,8 @@ bool TextEditor::updateState() {
 	// the overlays determine what they need to do to update their state (could be nothing)
 	colorizer.update(config, document);
 	bracketeer.update(config, document);
-	lineFold.update(config, document, bracketeer);
+	blockMeister.update(config, document);
+	lineFold.update(config, document, bracketeer, blockMeister);
 	cursors.update(document);
 
 	float unused;
@@ -1207,6 +1236,7 @@ bool TextEditor::updateState() {
 	// reset overlay "dirty" flags
 	document.resetUpdated();
 	bracketeer.resetUpdated();
+	blockMeister.resetUpdated();
 	lineFold.resetUpdated();
 	typeSetter.resetUpdated();
 
