@@ -766,6 +766,7 @@ public:
 		currentLineNumber,
 		currentLineHighlight,
 		currentLineHighlightBorder,
+		section,
 		customColor1,
 		customColor2,
 		customColor3,
@@ -874,6 +875,9 @@ public:
 		// flag to describe if keywords and identifiers are case sensitive (which is the default)
 		bool caseSensitive = true;
 
+		// flag to mark that language has section markers
+		bool sections = false;
+
 		// the codepoint that starts a preprocessor directive (can be 0 if language doesn't have this feature)
 		ImWchar preprocess = 0;
 
@@ -923,7 +927,7 @@ public:
 		bool indentationForBlocks = false;
 
 		// keyword pairs that mark start and end of a block (for languages that don't use brackets or indentation)
-		std::vector<std::pair<std::string, std::string>> blocks;
+		std::vector<std::pair<std::string, std::string>> keywordBlocks;
 
 		// set of keywords, declarations, identifiers used in the language (can be blank if language doesn't have these features)
 		// if language is not case sensitive, all entries should be in lower case
@@ -959,9 +963,13 @@ public:
 		std::function<Iterator(Iterator start, Iterator end, Color& color)> customTokenizer;
 
 		// don't touch the following properties (they are for internal optimizations only)
-		std::unordered_map<std::string, uint8_t> blockMarker2Index;
-		std::unordered_map<uint8_t, std::string> blockIndex2Marker;
-		std::unordered_map<uint8_t, std::unordered_set<uint8_t>> blockStart2End;
+		std::unordered_map<std::string, uint8_t> preprocessorMarker2Index;
+		std::unordered_map<uint8_t, std::string> preprocessorIndex2Marker;
+		std::unordered_map<uint8_t, std::unordered_set<uint8_t>> preprocessorStart2End;
+
+		std::unordered_map<std::string, uint8_t> codeblockMarker2Index;
+		std::unordered_map<uint8_t, std::string> codeblockIndex2Marker;
+		std::unordered_map<uint8_t, std::unordered_set<uint8_t>> codeblockStart2End;
 
 		// DEPRECATED in release 1.93.1:
 		//
@@ -1930,7 +1938,10 @@ protected:
 		}
 
 	private:
+		// properties
 		bool showMatchingBrackets = false;
+		bool showCodeBlockLines = false;
+		bool lineFolding = true;
 		const Language* language = nullptr;
 		bool updated = false;
 	} bracketeer;
@@ -1939,9 +1950,9 @@ protected:
 	struct Block {
 		Block(uint8_t type, DocPos start, DocPos end, size_t level) : type(type), start(start), end(end), level(level) {}
 
-		uint8_t type; // zero os indentation block, other values are keyword based blocks
-		DocPos start; // expressed as start of keyword
-		DocPos end; // expressed as end of keyword
+		uint8_t type; // zero is indentation block, other values are directive or keyword based blocks
+		DocPos start;
+		DocPos end;
 		size_t level;
 
 		inline bool isAfter(DocPos location) const { return start > location; }
@@ -1950,23 +1961,31 @@ protected:
 		inline bool operator ==(const Block& rhs) const { return type == rhs.type && start == rhs.start && end == rhs.end; }
 	};
 
-	struct BlockMeister : public std::vector<Block> {
+	struct CodeBlocks : public std::vector<Block> {
 		// update state (if required)
-		void update(const Config& config, Document& document);
+		void update(const Config& config, const Document& document);
 
 		// find relevant blocks
 		const_iterator getEnclosingBlock(DocPos location) const;
 		const_iterator getEnclosingBlock(DocPos first, DocPos last) const;
 		const_iterator getInnerBlock(DocPos first, DocPos last) const;
 
-		// see if block meister was updated this frame
+		// see if blocks were updated this frame
 		inline bool isUpdated() const { return updated; }
 		inline void resetUpdated() { updated = false; }
 
 	private:
+		// properties
+		bool showCodeBlockLines = false;
+		bool lineFolding = true;
 		const Language* language = nullptr;
 		bool updated = false;
-	} blockMeister;
+
+		// utility functions
+		void processIndentBasedBlocks(const Document& document);
+		void processKeywordBasedBlocks(const Document& document);
+		void processPreprocessorBlocks(const Document& document);
+	} codeBlocks;
 
 	// captured a single line fold opportunity
 	struct Fold {
@@ -1980,7 +1999,7 @@ protected:
 	class LineFold : public std::vector<Fold> {
 	public:
 		// update state (if required)
-		bool update(const Config& config, Document& document, const Bracketeer& bracketeer, const BlockMeister& blockMeister);
+		bool update(const Config& config, Document& document, const Bracketeer& bracketeer, const CodeBlocks& codeBlocks);
 
 		// (un)fold line
 		void foldAroundLine(Document& document, size_t line);
@@ -2000,13 +2019,15 @@ protected:
 	private:
 		// properties
 		bool lineFolding = false;
+		const Language* language = nullptr;
 		bool updated = false;
 		bool forceUpdate = true;
 
 		// utility functions
 		void processBrackets(const Document& document, const Bracketeer& bracketeer);
-		void processBlocks(const Document& document, const BlockMeister& blockMeister);
+		void processCodeBlocks(const Document& document, const CodeBlocks& codeBlocks);
 		void processComments(const Document& document);
+		void processSections(const Document& document);
 	} lineFold;
 
 	// break lines when word wrap is active

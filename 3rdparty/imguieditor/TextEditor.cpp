@@ -445,12 +445,12 @@ void TextEditor::renderCodeBlockLines() {
 		const auto active = bracketeer.getEnclosingBrackets(cursors.getMain().getInteractiveEnd());
 
 		// render bracket pair lines
-		for (auto bracket = bracketeer.begin(); bracket < bracketeer.end(); bracket++) {
-			if (document[bracket->start.line].foldingState != FoldingState::folded &&
-				document[bracket->start.line].foldingState != FoldingState::hidden) {
+		for (auto i = bracketeer.begin(); i < bracketeer.end(); i++) {
+			if (document[i->start.line].foldingState != FoldingState::folded &&
+				document[i->start.line].foldingState != FoldingState::hidden) {
 
-				const auto startVisPos = docPos2VisPos(bracket->start);
-				const auto endVisPos = docPos2VisPos(bracket->end);
+				const auto startVisPos = docPos2VisPos(i->start);
+				const auto endVisPos = docPos2VisPos(i->end);
 
 				if (startVisPos.row <= lastVisibleRow &&
 					endVisPos.row >= firstVisibleRow &&
@@ -461,23 +461,23 @@ void TextEditor::renderCodeBlockLines() {
 					const auto startY = cursorScreenPos.y + std::max(startVisPos.row + 1, firstVisibleRow) * glyphSize.y;
 					const auto endY = cursorScreenPos.y + std::min(endVisPos.row, lastVisibleRow) * glyphSize.y;
 
-					const auto color = palette.get(bracket == active ? Color::matchingBracketActive : Color::whitespace);
+					const auto color = palette.get(i == active ? Color::matchingBracketActive : Color::whitespace);
 					drawList->AddLine(ImVec2(lineX, startY), ImVec2(lineX, endY), color);
 				}
 			}
 		}
 	}
 
-	if (config.showCodeBlockLines && blockMeister.size()) {
-		const auto active = blockMeister.getEnclosingBlock(cursors.getMain().getInteractiveEnd());
+	if (config.showCodeBlockLines && codeBlocks.size()) {
+		const auto active = codeBlocks.getEnclosingBlock(cursors.getMain().getInteractiveEnd());
 
 		// render block lines
-		for (auto block = blockMeister.begin(); block < blockMeister.end(); block++) {
-			if (document[block->start.line].foldingState != FoldingState::folded &&
-				document[block->start.line].foldingState != FoldingState::hidden) {
+		for (auto i = codeBlocks.begin(); i < codeBlocks.end(); i++) {
+			if (document[i->start.line].foldingState != FoldingState::folded &&
+				document[i->start.line].foldingState != FoldingState::hidden) {
 
-				const auto startVisPos = docPos2VisPos(block->start);
-				const auto endVisPos = docPos2VisPos(block->end);
+				const auto startVisPos = docPos2VisPos(i->start);
+				const auto endVisPos = docPos2VisPos(i->end);
 
 				if (startVisPos.row <= lastVisibleRow &&
 					endVisPos.row >= firstVisibleRow &&
@@ -486,9 +486,9 @@ void TextEditor::renderCodeBlockLines() {
 					const auto column = std::min(startVisPos.column, endVisPos.column);
 					const auto lineX = cursorScreenPos.x + textLeftOffset + column * glyphSize.x;
 					const auto startY = cursorScreenPos.y + std::max(startVisPos.row + 1, firstVisibleRow) * glyphSize.y;
-					const auto endY = cursorScreenPos.y + std::min(endVisPos.row + (block->type == 0 ? 1 : 0), lastVisibleRow) * glyphSize.y;
+					const auto endY = cursorScreenPos.y + std::min(endVisPos.row + (i->type == 0 ? 1 : 0), lastVisibleRow) * glyphSize.y;
 
-					const auto color = palette.get(block == active ? Color::matchingBracketActive : Color::whitespace);
+					const auto color = palette.get(i == active ? Color::matchingBracketActive : Color::whitespace);
 					drawList->AddLine(ImVec2(lineX, startY), ImVec2(lineX, endY), color);
 				}
 			}
@@ -1191,8 +1191,8 @@ bool TextEditor::updateState() {
 	// the overlays determine what they need to do to update their state (could be nothing)
 	colorizer.update(config, document);
 	bracketeer.update(config, document);
-	blockMeister.update(config, document);
-	lineFold.update(config, document, bracketeer, blockMeister);
+	codeBlocks.update(config, document);
+	lineFold.update(config, document, bracketeer, codeBlocks);
 	cursors.update(document);
 
 	float unused;
@@ -1236,7 +1236,7 @@ bool TextEditor::updateState() {
 	// reset overlay "dirty" flags
 	document.resetUpdated();
 	bracketeer.resetUpdated();
-	blockMeister.resetUpdated();
+	codeBlocks.resetUpdated();
 	lineFold.resetUpdated();
 	typeSetter.resetUpdated();
 

@@ -20,12 +20,19 @@ void TextEditor::Bracketeer::update(const Config& config, Document& document) {
 	// see if the configuration changed
 	const bool configChanged =
 		showMatchingBrackets != config.showMatchingBrackets ||
+		showCodeBlockLines != config.showCodeBlockLines ||
+		lineFolding != config.lineFolding ||
 		language != config.language;
 
 	showMatchingBrackets = config.showMatchingBrackets;
+	showCodeBlockLines = config.showCodeBlockLines;
+	lineFolding = config.lineFolding;
 	language = config.language;
 
-	if (configChanged && !showMatchingBrackets) {
+	// see if bracket data is required
+	auto required = language && (showMatchingBrackets || showCodeBlockLines || lineFolding);
+
+	if (configChanged && !required) {
 		// if configuration changed, clear the bracket pair list
 		clear();
 
@@ -44,7 +51,7 @@ void TextEditor::Bracketeer::update(const Config& config, Document& document) {
 			}
 		}
 
-	} else if (showMatchingBrackets && (configChanged || document.isUpdated())) {
+	} else if (required && (configChanged || document.isUpdated())) {
 		// if configuration or document changed, recalculate bracket pair list
 		static const Color bracketColors[] = {
 			Color::matchingBracketLevel1,

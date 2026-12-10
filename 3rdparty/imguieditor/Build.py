@@ -82,6 +82,7 @@ if __name__ == "__main__":
 	append("Transactions.cpp", 12)
 	append("Colorizer.cpp", 12)
 	append("Bracketeer.cpp", 12)
+	append("CodeBlocks.cpp", 12)
 	append("FindReplace.cpp", 14)
 	append("MiniMap.cpp", 14)
 	append("LBC.h", 8)

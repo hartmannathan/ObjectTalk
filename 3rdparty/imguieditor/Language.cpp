@@ -65,38 +65,90 @@ static void completeLanguageDefinition(TextEditor::Language* language, const std
 	language->name = name;
 	language->extensions = extensions;
 
-	// process all keyword-based block definitions
-	uint8_t blockMarkerIndex = 1;
+	// handle preprocessor blocks (if required)
+	if (language->preprocess) {
+		static std::vector<std::pair<std::string, std::string>> preprocessorBlocks = {
+			{"if", "endif"},
+			{"if", "elsif"},
+			{"if", "else"},
+			{"elsif", "endif"},
+			{"elsif", "elsif"},
+			{"elsif", "else"},
+			{"else", "endif"},
+			{"ifdef", "endif"},
+			{"ifdef", "else"},
+			{"ifndef", "endif"},
+			{"ifndef", "else"}
+		};
 
-	for (auto& block : language->blocks) {
-		uint8_t start;
-		uint8_t end;
+		uint8_t blockMarkerIndex = 1;
 
-		// setup mapping between keyword strings and internal index
-		if (language->blockMarker2Index.find(block.first) == language->blockMarker2Index.end()) {
-			start = blockMarkerIndex++;
-			language->blockMarker2Index[block.first] = start;
-			language->blockIndex2Marker[start] = block.first;
+		for (auto& block : preprocessorBlocks) {
+			uint8_t start;
+			uint8_t end;
 
-		} else {
-			start = language->blockMarker2Index[block.first];
+			// setup mapping between keyword strings and internal index
+			if (language->preprocessorMarker2Index.find(block.first) == language->preprocessorMarker2Index.end()) {
+				start = blockMarkerIndex++;
+				language->preprocessorMarker2Index[block.first] = start;
+				language->preprocessorIndex2Marker[start] = block.first;
+
+			} else {
+				start = language->preprocessorMarker2Index[block.first];
+			}
+
+			if (language->preprocessorMarker2Index.find(block.second) == language->preprocessorMarker2Index.end()) {
+				end = blockMarkerIndex++;
+				language->preprocessorMarker2Index[block.second] = end;
+				language->preprocessorIndex2Marker[end] = block.second;
+
+			} else {
+				end = language->preprocessorMarker2Index[block.second];
+			}
+
+			// build mapping between block starts and end
+			if (language->preprocessorStart2End.find(start) == language->preprocessorStart2End.end()) {
+				language->preprocessorStart2End[start] = {};
+			}
+
+			language->preprocessorStart2End[start].insert(end);
 		}
+	}
 
-		if (language->blockMarker2Index.find(block.second) == language->blockMarker2Index.end()) {
-			end = blockMarkerIndex++;
-			language->blockMarker2Index[block.second] = end;
-			language->blockIndex2Marker[end] = block.second;
+	// process all keyword-based block definitions (if required)
+	if (language->keywordBlocks.size()) {
+		uint8_t blockMarkerIndex = 1;
 
-		} else {
-			end = language->blockMarker2Index[block.second];
+		for (auto& block : language->keywordBlocks) {
+			uint8_t start;
+			uint8_t end;
+
+			// setup mapping between keyword strings and internal index
+			if (language->codeblockMarker2Index.find(block.first) == language->codeblockMarker2Index.end()) {
+				start = blockMarkerIndex++;
+				language->codeblockMarker2Index[block.first] = start;
+				language->codeblockIndex2Marker[start] = block.first;
+
+			} else {
+				start = language->codeblockMarker2Index[block.first];
+			}
+
+			if (language->codeblockMarker2Index.find(block.second) == language->codeblockMarker2Index.end()) {
+				end = blockMarkerIndex++;
+				language->codeblockMarker2Index[block.second] = end;
+				language->codeblockIndex2Marker[end] = block.second;
+
+			} else {
+				end = language->codeblockMarker2Index[block.second];
+			}
+
+			// build mapping between block starts and end
+			if (language->codeblockStart2End.find(start) == language->codeblockStart2End.end()) {
+				language->codeblockStart2End[start] = {};
+			}
+
+			language->codeblockStart2End[start].insert(end);
 		}
-
-		// build map between block starts and end
-		if (language->blockStart2End.find(start) == language->blockStart2End.end()) {
-			language->blockStart2End[start] = {};
-		}
-
-		language->blockStart2End[start].emplace(end);
 	}
 }
 

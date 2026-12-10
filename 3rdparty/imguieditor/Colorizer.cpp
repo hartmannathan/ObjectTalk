@@ -138,8 +138,60 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 
 				// is this a preprocessor line
 				} else if (language->preprocess && !nonWhiteSpace && glyph->codepoint == language->preprocess) {
-					setColor(line.begin(), end, Color::preprocessor);
-					glyph = end;
+					// mark it and skip whitespaces
+					setColor(glyph, glyph + 1, Color::preprocessor);
+					glyph++;
+
+					while (glyph < end && CodePoint::isWhiteSpace(glyph->codepoint)) {
+						setColor(glyph, glyph + 1, Color::whitespace);
+						glyph++;
+					}
+
+					// determine preprocessor directive
+					auto preprocessorStart = glyph;
+
+					while (glyph < end && CodePoint::isLetter(glyph->codepoint)) {
+						glyph++;
+					}
+
+					if (glyph != preprocessorStart) {
+						std::string directive;
+
+						for (auto i = preprocessorStart; i < glyph; i++) {
+							char utf8[4];
+							directive.append(utf8, CodePoint::write(utf8, i->codepoint));
+						}
+
+						// mark directive
+						setColor(preprocessorStart, glyph, Color::preprocessor);
+
+						// also set block marker if it is part of a foldabel section
+						if (language->preprocessorMarker2Index.find(directive) != language->preprocessorMarker2Index.end()) {
+							preprocessorStart->blockMarker = language->preprocessorMarker2Index.at(directive);
+						}
+
+						// special handling for include directives
+						if (directive == "include") {
+							// skip whitespaces
+							while (glyph < end && CodePoint::isWhiteSpace(glyph->codepoint)) {
+								setColor(glyph, glyph + 1, Color::whitespace);
+								glyph++;
+							}
+
+							// handle system level includes
+							if (glyph->codepoint == '<') {
+								while (glyph < end && glyph->codepoint != '>') {
+									setColor(glyph, glyph + 1, Color::string);
+									glyph++;
+								}
+
+								if (glyph->codepoint == '>') {
+									setColor(glyph, glyph + 1, Color::string);
+									glyph++;
+								}
+							}
+						}
+					}
 				}
 			}
 
@@ -176,8 +228,8 @@ TextEditor::LineState TextEditor::Colorizer::updateLine(Line& line) {
 					if (language->keywords.find(identifier) != language->keywords.end()) {
 						color = Color::keyword;
 
-						if (language->blockMarker2Index.find(identifier) != language->blockMarker2Index.end()) {
-							blockMarker = language->blockMarker2Index.at(identifier);
+						if (language->codeblockMarker2Index.find(identifier) != language->codeblockMarker2Index.end()) {
+							blockMarker = language->codeblockMarker2Index.at(identifier);
 						}
 
 					} else if (language->declarations.find(identifier) != language->declarations.end()) {

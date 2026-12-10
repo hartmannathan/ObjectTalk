@@ -55,6 +55,7 @@ const TextEditor::Palette& TextEditor::GetDarkPalette() {
 		IM_COL32(224, 224, 240, 255),	// current line number
 		IM_COL32(255, 255, 255,   8),	// current line highlight
 		IM_COL32(255, 255, 255,  16),	// current line highlight border
+		IM_COL32( 90, 179, 155, 255),	// section
 
 		IM_COL32(255,  64,  64, 255),	// custom color 1
 		IM_COL32(255, 144,   0, 255),	// custom color 2
@@ -96,6 +97,7 @@ const TextEditor::Palette& TextEditor::GetLightPalette() {
 		IM_COL32(  0,   0,   0, 255),	// current line number
 		IM_COL32(  0,   0,   0,   8),	// current line highlight
 		IM_COL32(  0,   0,   0,  16),	// current line highlight border
+		IM_COL32( 65,   0, 255, 255),	// section
 
 		IM_COL32(255,  64,  64, 255),	// custom color 1
 		IM_COL32(255, 144,   0, 255),	// custom color 2

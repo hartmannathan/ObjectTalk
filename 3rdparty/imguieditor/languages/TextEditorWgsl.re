@@ -50,7 +50,6 @@ struct TextEditorWgsl {
 		static TextEditor::Language language;
 
 		if (!initialized) {
-			language.caseSensitive = true;
 			language.singleLineComment = "//";
 			language.commentStart = "/*";
 			language.commentEnd = "*/";

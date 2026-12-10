@@ -16,40 +16,39 @@
 //	TextEditor::LineFold::update
 //
 
-bool TextEditor::LineFold::update(const Config& config, Document& document, const Bracketeer& bracketeer, const BlockMeister& blockMeister) {
-	// force update after previous (un)fold request
-	if (forceUpdate) {
-		forceUpdate = false;
-		updated = true;
-	}
+bool TextEditor::LineFold::update(const Config& config, Document& document, const Bracketeer& bracketeer, const CodeBlocks& codeBlocks) {
+	// see if the configuration changed
+	const bool configChanged =
+		lineFolding != config.lineFolding ||
+		language != config.language;
 
-	// see if configuration changed
-	if (lineFolding != config.lineFolding) {
-		lineFolding = config.lineFolding;
+	lineFolding = config.lineFolding;
+	language = config.language;
 
-		if (!lineFolding) {
-			// line folding is turned off, clear list and reset all lines
-			clear();
+	// see if line folding is required
+	auto required = language && lineFolding;
 
-			for (auto& line : document) {
-				line.foldingState = FoldingState::visible;
-			}
+	if (configChanged && !required) {
+		// clear folding list and reset all lines
+		clear();
+
+		for (auto& line : document) {
+			line.foldingState = FoldingState::visible;
 		}
 
 		updated = true;
-	}
 
-	// see if bracket or block layout changed
-	if (bracketeer.isUpdated() || blockMeister.isUpdated()) {
-		updated = true;
-	}
-
-	// (re)build list of folding opportunities (if feature is on and updates have occurred)
-	if (lineFolding && updated) {
+	} else if (required && (forceUpdate || configChanged || document.isUpdated())) {
+		// build new folding list
 		clear();
+
 		processBrackets(document, bracketeer);
-		processBlocks(document, blockMeister);
+		processCodeBlocks(document, codeBlocks);
 		processComments(document);
+
+		if (language->sections) {
+			processSections(document);
+		}
 
 		std::sort(begin(), end(), [](const Fold& lhs, const Fold& rhs) {
 			return lhs.start < rhs.start;
@@ -81,8 +80,11 @@ bool TextEditor::LineFold::update(const Config& config, Document& document, cons
 				document[fold.start].foldingState = FoldingState::foldable;
 			}
 		}
+
+		updated = true;
 	}
 
+	forceUpdate = false;
 	return updated;
 }
 
@@ -182,25 +184,25 @@ void TextEditor::LineFold::unfoldAll(Document& document) {
 
 void TextEditor::LineFold::processBrackets(const Document& document, const Bracketeer& bracketeer) {
 	for (auto& bracketPair : bracketeer) {
-		// see if bracket end is at end of line
-		auto end = bracketPair.end;
-		const auto& line = document[end.line];
-		const auto size = line.size();
-		bool isAtEnd = true;
+		// ignore brackets that are on the same line
+		if (bracketPair.start.line != bracketPair.end.line) {
+			// see if bracket end is at end of line
+			auto end = bracketPair.end;
+			const auto& line = document[end.line];
+			const auto size = line.size();
+			bool isAtEnd = true;
 
-		for (auto i = end.index + 1; isAtEnd && i < size; i++) {
-			if (!TextEditor::CodePoint::isWhiteSpace(line[i].codepoint)) {
-				isAtEnd = false;
+			for (auto i = end.index + 1; isAtEnd && i < size; i++) {
+				if (!TextEditor::CodePoint::isWhiteSpace(line[i].codepoint)) {
+					isAtEnd = false;
+				}
 			}
-		}
 
-		// if it isn't don't include last line in fold
-		if (!isAtEnd && end.line > 0) {
-			end.line--;
-		}
+			// if it isn't at the end of the line, don't include last line in fold
+			if (!isAtEnd && end.line > 0) {
+				end.line--;
+			}
 
-		// brackets must at least be one line apart
-		if (end.line - bracketPair.start.line >= 1) {
 			emplace_back(bracketPair.start.line, end.line);
 		}
 	}
@@ -208,30 +210,30 @@ void TextEditor::LineFold::processBrackets(const Document& document, const Brack
 
 
 //
-//	TextEditor::LineFold::processBlocks
+//	TextEditor::LineFold::processCodeBlocks
 //
 
-void TextEditor::LineFold::processBlocks(const Document& document, const BlockMeister& blockMeister) {
-	for (auto& block : blockMeister) {
-		// see if block ends at end of line
-		auto end = block.end;
-		const auto& line = document[end.line];
-		const auto size = line.size();
-		bool isAtEnd = true;
+void TextEditor::LineFold::processCodeBlocks(const Document& document, const CodeBlocks& codeBlocks) {
+	for (auto& block : codeBlocks) {
+		// ignore blocks that are on the same line
+		if (block.start.line != block.end.line) {
+			// see if block ends at end of line
+			auto end = block.end;
+			const auto& line = document[end.line];
+			const auto size = line.size();
+			bool isAtEnd = true;
 
-		for (auto i = end.index; isAtEnd && i < size; i++) {
-			if (!TextEditor::CodePoint::isWhiteSpace(line[i].codepoint)) {
-				isAtEnd = false;
+			for (auto i = end.index; isAtEnd && i < size; i++) {
+				if (!TextEditor::CodePoint::isWhiteSpace(line[i].codepoint)) {
+					isAtEnd = false;
+				}
 			}
-		}
 
-		// if it isn't don't include last line in fold
-		if (!isAtEnd && end.line > 0) {
-			end.line--;
-		}
+			// if it isn't at the end of the line, don't include last line in fold
+			if (!isAtEnd && end.line > 0) {
+				end.line--;
+			}
 
-		// block ends must at least be one line apart
-		if (end.line - block.start.line >= 1) {
 			emplace_back(block.start.line, end.line);
 		}
 	}
@@ -283,13 +285,38 @@ void TextEditor::LineFold::processComments(const Document& document) {
 			}
 
 			if (j > i + 1) {
-				emplace_back(i, j);
+				emplace_back(i, j - 1);
 			}
 
 			i = j;
 
 		} else {
 			i++;
+		}
+	}
+}
+
+
+//
+//	TextEditor::LineFold::processSections
+//
+
+void TextEditor::LineFold::processSections(const Document& document) {
+	std::vector<size_t> lines;
+
+	for (size_t i = 0; i < document.size(); i++) {
+		auto& line = document[i];
+
+		if (line.size() && line[0].color == Color::section) {
+			lines.emplace_back(i);
+		}
+	}
+
+	lines.emplace_back(document.size() - 1);
+
+	for (size_t i = 0; i < lines.size() - 1; i++) {
+		if ((lines[i + 1] - 1) - lines[i] > 1) {
+			emplace_back(lines[i], lines[i + 1] - 1);
 		}
 	}
 }

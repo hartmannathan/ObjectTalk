@@ -35,7 +35,7 @@ struct TextEditorMarkdown {
 		header = "#"+.*;
 
 		header {
-			color = TextEditor::Color::declaration;
+			color = TextEditor::Color::section;
 			return i;
 		}
 
@@ -89,6 +89,7 @@ struct TextEditorMarkdown {
 		static TextEditor::Language language;
 
 		if (!initialized) {
+			language.sections = true;
 			language.commentStart = "<!--";
 			language.commentEnd = "-->";
 
