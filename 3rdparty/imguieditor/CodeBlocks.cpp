@@ -27,7 +27,7 @@ void TextEditor::CodeBlocks::update(const Config& config, const Document& docume
 	lineFolding = config.lineFolding;
 	language = config.language;
 
-	// see if block data is required
+	// see if codeblock data is required
 	auto required = language && (showCodeBlockLines || lineFolding);
 
 	if (configChanged && !required) {
@@ -71,13 +71,13 @@ void TextEditor::CodeBlocks::update(const Config& config, const Document& docume
 
 void TextEditor::CodeBlocks::processIndentBasedBlocks(const Document& document) {
 	for (size_t i = 0; i < document.size(); i++) {
-		if (document[i].size()) {
+		if (document.getLineSize(i)) {
 			const auto currentIndent = document[i].indent;
 			auto endLine = i;
 			auto done = false;
 
 			for (size_t j = i + 1; j < document.size() && !done; j++) {
-				if (document[j].size()) {
+				if (document.getLineSize(j)) {
 					const auto nextIndent = document[j].indent;
 
 					if (nextIndent > currentIndent) {
@@ -90,7 +90,7 @@ void TextEditor::CodeBlocks::processIndentBasedBlocks(const Document& document) 
 			}
 
 			if (endLine > i) {
-				auto start = document.findNextNonWhiteSpace(DocPos(i, 0), false);
+				auto start = document.findNextNonWhiteSpace(DocPos(i, 0));
 				auto end = document.getEndOfLine(DocPos(endLine, 0));
 				emplace_back(static_cast<uint8_t>(0), start, end, static_cast<size_t>(0));
 			}
@@ -128,7 +128,7 @@ void TextEditor::CodeBlocks::processKeywordBasedBlocks(const Document& document)
 
 	// process all the glyphs
 	for (size_t line = 0; line < document.size(); line++) {
-		for (size_t index = 0; index < document[line].size(); index++) {
+		for (size_t index = 0; index < document.getLineSize(line); index++) {
 			auto& glyph = document[line][index];
 
 			// process block markers
@@ -177,7 +177,7 @@ void TextEditor::CodeBlocks::processPreprocessorBlocks(const Document& document)
 
 	// process all the glyphs
 	for (size_t line = 0; line < document.size(); line++) {
-		for (size_t index = 0; index < document[line].size(); index++) {
+		for (size_t index = 0; index < document.getLineSize(line); index++) {
 			auto& glyph = document[line][index];
 
 			// process block markers

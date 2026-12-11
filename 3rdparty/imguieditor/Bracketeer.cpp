@@ -38,7 +38,7 @@ void TextEditor::Bracketeer::update(const Config& config, Document& document) {
 
 		// and reset glyph colors
 		for (size_t line = 0; line < document.size(); line++) {
-			for (size_t index = 0; index < document[line].size(); index++) {
+			for (size_t index = 0; index < document.getLineSize(line); index++) {
 				auto& glyph = document[line][index];
 
 				if (glyph.color == Color::matchingBracketLevel1 ||
@@ -69,7 +69,7 @@ void TextEditor::Bracketeer::update(const Config& config, Document& document) {
 
 		// process all the glyphs
 		for (size_t line = 0; line < document.size(); line++) {
-			for (size_t index = 0; index < document[line].size(); index++) {
+			for (size_t index = 0; index < document.getLineSize(line); index++) {
 				auto& glyph = document[line][index];
 
 				// handle a "bracket opener" that is not in a comment, string or preprocessor statement

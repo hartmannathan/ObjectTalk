@@ -94,18 +94,25 @@ bool TextEditor::LineFold::update(const Config& config, Document& document, cons
 //
 
 void TextEditor::LineFold::foldAroundLine(Document& document, size_t line) {
-	auto lineToFold = invalidLine;
+	auto start = invalidLine;
+	auto end = invalidLine;
 
 	for (const auto& fold : *this) {
 		if (line > fold.start && line <= fold.end) {
 			if (document[fold.start].foldingState == FoldingState::foldable) {
-				lineToFold = fold.start;
+				start = fold.start;
+				end = fold.start;
 			}
 		}
 	}
 
-	if (lineToFold != invalidLine) {
-		document[line].foldingState = FoldingState::folded;
+	if (start != invalidLine) {
+		document[start].foldingState = FoldingState::folded;
+
+		for (size_t i = start + 1; i <= end; i++) {
+			document[i].foldingState = FoldingState::hidden;
+		}
+
 		forceUpdate = true;
 	}
 }
@@ -120,6 +127,11 @@ void TextEditor::LineFold::unfoldAroundLine(Document& document, size_t line) {
 		if (line > fold.start && line <= fold.end) {
 			if (document[fold.start].foldingState == FoldingState::folded) {
 				document[fold.start].foldingState = FoldingState::foldable;
+
+				for (size_t i = fold.start + 1; i <= fold.end; i++) {
+					document[i].foldingState = FoldingState::visible;
+				}
+
 				forceUpdate = true;
 			}
 		}

@@ -426,7 +426,7 @@ TextEditor::DocPos TextEditor::AutoComplete::getReplacementEnd(const Document& d
 	// use the replacement end (which could have been changed by the callback) if it is valid
 	const auto end = state.replacementEnd;
 
-	if (end.line == currentLocation.line && end.index >= currentLocation.index && end.index <= document[end.line].size()) {
+	if (end.line == currentLocation.line && end.index >= currentLocation.index && end.index <= document.getLineSize(end.line)) {
 		return end;
 
 	} else {

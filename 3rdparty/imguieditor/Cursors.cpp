@@ -69,7 +69,7 @@ void TextEditor::Cursor::ensureNotHidden(const Document& document) {
 		}
 
 		start.line = line;
-		start.index = document[line].size();
+		start.index = document.getLineSize(line);
 		updated = true;
 	}
 
@@ -81,7 +81,7 @@ void TextEditor::Cursor::ensureNotHidden(const Document& document) {
 		}
 
 		end.line = line;
-		end.index = document[line].size();
+		end.index = document.getLineSize(line);
 		updated = true;
 	}
 }
