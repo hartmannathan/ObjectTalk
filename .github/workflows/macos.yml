@@ -1,6 +1,8 @@
 name: MacOS
 
-on: [push]
+on:
+  workflow_dispatch:
+  push:
 
 jobs:
   verify-macos:
