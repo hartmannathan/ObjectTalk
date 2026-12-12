@@ -66,24 +66,27 @@ void TextEditor::Bracketeer::update(const Config& config, Document& document) {
 		clear();
 		std::vector<size_t> levels;
 		size_t level = 0;
+		size_t previousPair = invalidIndex;
 
 		// process all the glyphs
 		for (size_t line = 0; line < document.size(); line++) {
 			for (size_t index = 0; index < document.getLineSize(line); index++) {
 				auto& glyph = document[line][index];
 
-				// handle a "bracket opener" that is not in a comment, string or preprocessor statement
+				// handle a "bracket opener" that is not in a comment or string
 				if (isBracketCandidate(glyph) && CodePoint::isBracketOpener(glyph.codepoint)) {
 					// start a new level
 					levels.emplace_back(size());
-					emplace_back(glyph.codepoint, DocPos(line, index), static_cast<ImWchar>(0), DocPos(0, 0), level);
+					emplace_back(glyph.codepoint, DocPos(line, index), static_cast<ImWchar>(0), DocPos(0, 0), level, previousPair);
+					previousPair = invalidIndex;
 					glyph.color = bracketColors[level % 3];
 					level++;
 
-				// handle a "bracket closer" that is not in a comment, string or preprocessor statement
+				// handle a "bracket closer" that is not in a comment or string
 				} else if (isBracketCandidate(glyph) && CodePoint::isBracketCloser(glyph.codepoint)) {
 					if (levels.size()) {
-						auto& lastBracket = at(levels.back());
+						auto pairIndex = levels.back();
+						auto& lastBracket = at(pairIndex);
 						levels.pop_back();
 						level--;
 
@@ -92,6 +95,7 @@ void TextEditor::Bracketeer::update(const Config& config, Document& document) {
 							glyph.color = bracketColors[level % 3];
 							lastBracket.endChar = glyph.codepoint;
 							lastBracket.end = DocPos(line, index);
+							previousPair = pairIndex;
 
 						} else {
 							// no matching bracket, mark brackets as errors

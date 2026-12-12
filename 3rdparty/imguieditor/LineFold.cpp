@@ -94,8 +94,8 @@ bool TextEditor::LineFold::update(const Config& config, Document& document, cons
 //
 
 void TextEditor::LineFold::foldAroundLine(Document& document, size_t line) {
-	auto start = invalidLine;
-	auto end = invalidLine;
+	auto start = invalidIndex;
+	auto end = invalidIndex;
 
 	for (const auto& fold : *this) {
 		if (line > fold.start && line <= fold.end) {
@@ -106,7 +106,7 @@ void TextEditor::LineFold::foldAroundLine(Document& document, size_t line) {
 		}
 	}
 
-	if (start != invalidLine) {
+	if (start != invalidIndex) {
 		document[start].foldingState = FoldingState::folded;
 
 		for (size_t i = start + 1; i <= end; i++) {
@@ -198,6 +198,25 @@ void TextEditor::LineFold::processBrackets(const Document& document, const Brack
 	for (auto& bracketPair : bracketeer) {
 		// ignore brackets that are on the same line
 		if (bracketPair.start.line != bracketPair.end.line) {
+			// see if bracket start is at start of line
+			auto start = bracketPair.start;
+
+			// see if we can find start of fold for non-K&R styled code
+			if (findNext(document, document.getStartOfLine(start)) == start) {
+				auto pos = findPrevious(document, start);
+
+				if (document.getCodePoint(pos) == ')' && bracketPair.previousPair != invalidIndex) {
+					auto& previousPair = bracketeer[bracketPair.previousPair];
+
+					if (previousPair.endChar == ')') {
+						start = previousPair.end;
+					}
+
+				} else if (document.getColor(pos) == Color::keyword) {
+					start = pos;
+				}
+			}
+
 			// see if bracket end is at end of line
 			auto end = bracketPair.end;
 			const auto& line = document[end.line];
@@ -215,7 +234,7 @@ void TextEditor::LineFold::processBrackets(const Document& document, const Brack
 				end.line--;
 			}
 
-			emplace_back(bracketPair.start.line, end.line);
+			emplace_back(start.line, end.line);
 		}
 	}
 }
@@ -331,4 +350,80 @@ void TextEditor::LineFold::processSections(const Document& document) {
 			emplace_back(lines[i], lines[i + 1] - 1);
 		}
 	}
+}
+
+
+//
+//	TextEditor::LineFold::findPrevious
+//
+
+TextEditor::DocPos TextEditor::LineFold::findPrevious(const Document& document, DocPos from) const {
+	bool done = false;
+
+	while (!done) {
+		const auto& line = document[from.line];
+		auto index = from.index;
+
+		while (!done && index > 0) {
+			auto color = line[index - 1].color;
+
+			if (color == Color::whitespace || color ==  Color::comment) {
+				index--;
+
+			} else {
+				from.index = index - 1;
+				done = true;
+			}
+		}
+
+		if (!done) {
+			if (from.line == 0) {
+				from.index = 0;
+				done = true;
+
+			} else {
+				from = document.getLeft(from);
+			}
+		}
+	}
+
+	return from;
+}
+
+
+//
+//	TextEditor::LineFold::findNext
+//
+
+TextEditor::DocPos TextEditor::LineFold::findNext(const Document& document, DocPos from) const {
+	bool done = false;
+
+	while (!done) {
+		const auto& line = document[from.line];
+		auto index = from.index;
+
+		while (!done && index < line.size()) {
+			auto color = line[index].color;
+
+			if (color == Color::whitespace || color ==  Color::comment) {
+				index++;
+
+			} else {
+				from.index = index;
+				done = true;
+			}
+		}
+
+		if (!done) {
+			if (from.line == size()) {
+				from.index = line.size();
+				done = true;
+
+			} else {
+				from = document.getRight(from);
+			}
+		}
+	}
+
+	return from;
 }

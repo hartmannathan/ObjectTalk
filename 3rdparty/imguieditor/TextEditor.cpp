@@ -1202,7 +1202,7 @@ bool TextEditor::updateState() {
 	if (typeSetter.update(config, document, lineFold)) {
 		// see if we can scroll to preserve the first visible line
 		// but we don't overrule outstanding requests
-		if (scrollToLineNumber == invalidLine && scrollToDocPos.line == invalidLine) {
+		if (scrollToLineNumber == invalidIndex && scrollToDocPos.line == invalidIndex) {
 			scrollToLine(previousFirstLine, Scroll::alignTop, firstVisibleLineFraction);
 		}
 	}
@@ -2176,7 +2176,7 @@ void TextEditor::setCursor(DocPos pos) {
 //
 
 void TextEditor::scrollToLine(size_t line, Scroll alignment, float fraction) {
-	scrollToDocPos = DocPos(invalidLine, 0);
+	scrollToDocPos = DocPos(invalidIndex, 0);
 	scrollToLineNumber = normalizeLine(line);
 	scrollToAlignment = alignment;
 	scrollToFraction = fraction;
@@ -2201,7 +2201,7 @@ void TextEditor::handlePossibleScrolling() {
 	// this is why the document positions are normalized again here
 
 	// do we need to make a certain position visible
-	if (scrollToDocPos.line != invalidLine) {
+	if (scrollToDocPos.line != invalidIndex) {
 		if (lastVisibleRow == 0 && lastVisibleColumn == 0) {
 			// this is a hack to handle a chicken and egg issue when the user called SetCursor before the first frame
 			lastVisibleRow = std::min(static_cast<size_t>(std::ceil(textSize.y / glyphSize.y)), typeSetter.getRowCount() - 1);
@@ -2224,11 +2224,11 @@ void TextEditor::handlePossibleScrolling() {
 			scrollX = std::max(0.0f, (pos.column + 2.0f) * glyphSize.x - textSize.x);
 		}
 
-		scrollToDocPos.line = invalidLine;
+		scrollToDocPos.line = invalidIndex;
 	}
 
 	// scroll to specified line (if required)
-	if (scrollToLineNumber != invalidLine) {
+	if (scrollToLineNumber != invalidIndex) {
 		const auto row = static_cast<float>(docPos2VisPos(DocPos(normalizeLine(scrollToLineNumber), 0)).row);
 		const auto visibleRows = textSize.y / glyphSize.y;
 		scrollX = 0.0f;
@@ -2247,7 +2247,7 @@ void TextEditor::handlePossibleScrolling() {
 				break;
 		}
 
-		scrollToLineNumber = invalidLine;
+		scrollToLineNumber = invalidIndex;
 	}
 
 	// set scroll (if required)
@@ -2293,7 +2293,7 @@ void TextEditor::handlePossibleScrolling() {
 
 void TextEditor::makeCursorVisible() {
 	scrollToDocPos = cursors.getCurrent().getInteractiveEnd();
-	scrollToLineNumber = invalidLine;
+	scrollToLineNumber = invalidIndex;
 
 	if (config.lineFolding) {
 		lineFold.unfoldAroundLine(document, scrollToDocPos.line);
@@ -2309,8 +2309,8 @@ void TextEditor::makeCursorVisible() {
 
 void TextEditor::resetScrolling() {
 	// reset state related parameters
-	scrollToDocPos = DocPos(invalidLine, 0);
-	scrollToLineNumber = invalidLine;
+	scrollToDocPos = DocPos(invalidIndex, 0);
+	scrollToLineNumber = invalidIndex;
 	firstVisibleRow = 0;
 	lastVisibleRow = 0;
 	firstVisibleColumn = 0;
